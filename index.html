@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SimuLab — LLM Hardware Simulator</title>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-7LGNP4WHQS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-7LGNP4WHQS');
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@300;400;500&family=Outfit:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   RESET & ROOT
+============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+:root{
+  --bg:#05080d;
+  --s1:#090d14;
+  --s2:#0d1420;
+  --s3:#121c2a;
+  --s4:#172031;
+  --border:#1a2a3d;
+  --border2:#1f3347;
+  --sim:#f59e0b;   /* Si — Siva amber */
+  --siml:#fb923c;
+  --simc:#22d3ee;  /* sim→ transition */
+  --c:#00e5ff;     /* cyan */
+  --u:#ffffff;     /* U — user white */
+  --lab:#4ade80;   /* Lab green */
+  --c3:#ffd60a;
+  --c5:#f72585;
+  --text:#c8dff2;
+  --muted:#3d607d;
+  --dim:#162030;
+  --danger:#ff4040;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden;font-size:13px}
+
+/* grid bg */
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,229,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.02) 1px,transparent 1px);
+  background-size:36px 36px;pointer-events:none;z-index:0}
+
+/* radial glow corners */
+body::after{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 15% 0%,rgba(245,158,11,.04) 0%,transparent 55%),
+             radial-gradient(ellipse at 85% 100%,rgba(0,229,255,.04) 0%,transparent 55%);
+  pointer-events:none;z-index:0}
+
+.z1{position:relative;z-index:1}
+
+/* ============================================================
+   LAYOUT SHELL
+============================================================ */
+.app{display:flex;flex-direction:column;min-height:100vh}
+
+/* ============================================================
+   HEADER
+============================================================ */
+header{
+  background:rgba(5,8,13,.96);
+  border-bottom:1px solid var(--border);
+  padding:0 20px;
+  height:52px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:300;
+  backdrop-filter:blur(14px);
+  flex-shrink:0;
+}
+
+/* Logo SVG inline */
+.logo-svg{height:28px;cursor:pointer}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.hbtn{
+  font-family:'DM Mono',monospace;font-size:.56rem;letter-spacing:.12em;
+  text-transform:uppercase;padding:5px 11px;border-radius:2px;cursor:pointer;
+  transition:all .15s;border:1px solid;background:transparent;
+}
+.hbtn-share{border-color:rgba(0,229,255,.35);color:var(--c)}
+.hbtn-share:hover{background:rgba(0,229,255,.08);box-shadow:0 0 10px rgba(0,229,255,.15)}
+.hbtn-menu{border-color:var(--border2);color:var(--muted)}
+.hbtn-menu:hover{border-color:var(--c);color:var(--c)}
+
+/* country pill */
+.country-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--s2);border:1px solid var(--border2);
+  padding:4px 10px;border-radius:2px;cursor:pointer;
+  font-size:.58rem;color:var(--text);font-family:'DM Mono',monospace;
+  transition:all .15s;
+}
+.country-pill:hover{border-color:var(--c)}
+.country-flag{font-size:.9rem}
+
+/* ============================================================
+   PAGES (LANDING + APP)
+============================================================ */
+.page{display:none;flex:1}
+.page.active{display:flex;flex-direction:column}
+
+/* ============================================================
+   LANDING PAGE
+============================================================ */
+#page-landing{
+  align-items:center;justify-content:center;
+  text-align:center;padding:40px 20px;gap:0;
+  min-height:calc(100vh - 52px);
+}
+
+.hero{
+  display:flex;flex-direction:column;align-items:center;
+  gap:24px;max-width:700px;
+}
+
+/* Big logo on landing */
+.hero-logo svg{height:72px}
+
+.hero-tagline{
+  font-family:'Outfit',sans-serif;font-weight:600;
+  font-size:1.05rem;color:var(--text);letter-spacing:-.01em;
+  line-height:1.5;max-width:480px;
+}
+.hero-tagline em{font-style:normal;color:var(--c)}
+
+.hero-sub{
+  font-size:.62rem;color:var(--muted);letter-spacing:.08em;
+  line-height:1.7;max-width:400px;
+}
+
+.hero-cta{
+  display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px;
+}
+.cta-primary{
+  font-family:'DM Mono',monospace;font-size:.68rem;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;
+  padding:12px 28px;border-radius:2px;cursor:pointer;
+  background:rgba(0,229,255,.08);border:1px solid var(--c);color:var(--c);
+  transition:all .2s;
+}
+.cta-primary:hover{background:rgba(0,229,255,.16);box-shadow:0 0 20px rgba(0,229,255,.2);transform:translateY(-1px)}
+.cta-secondary{
+  font-family:'DM Mono',monospace;font-size:.68rem;
+  letter-spacing:.12em;text-transform:uppercase;
+  padding:12px 28px;border-radius:2px;cursor:pointer;
+  background:transparent;border:1px solid var(--border2);color:var(--muted);
+  transition:all .2s;
+}
+.cta-secondary:hover{border-color:var(--sim);color:var(--sim)}
+
+/* Stats strip */
+.hero-stats{
+  display:flex;gap:32px;flex-wrap:wrap;justify-content:center;
+  padding:20px 0;border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  width:100%;max-width:600px;margin-top:8px;
+}
+.hstat{display:flex;flex-direction:column;align-items:center;gap:4px}
+.hstat-val{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--c)}
+.hstat-lbl{font-size:.52rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase}
+
+/* ============================================================
+   APP PAGE
+============================================================ */
+#page-app{flex-direction:row}
+
+/* SIDEBAR */
+.sidebar{
+  width:0;overflow:hidden;
+  background:var(--s1);border-right:1px solid var(--border);
+  transition:width .25s ease;flex-shrink:0;
+  display:flex;flex-direction:column;
+  position:sticky;top:52px;height:calc(100vh - 52px);
+  z-index:100;
+}
+.sidebar.open{width:260px;overflow-y:auto}
+.sidebar.open::-webkit-scrollbar{width:3px}
+.sidebar.open::-webkit-scrollbar-thumb{background:var(--border2)}
+
+.sb-header{
+  padding:14px 16px;border-bottom:1px solid var(--border);
+  font-size:.58rem;text-transform:uppercase;letter-spacing:.2em;color:var(--muted);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.sb-close{
+  background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;
+  transition:color .15s;padding:2px;
+}
+.sb-close:hover{color:var(--danger)}
+
+/* Sidebar accordion items */
+.sb-item{border-bottom:1px solid var(--border)}
+.sb-item-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 16px;cursor:pointer;transition:background .15s;
+  font-size:.62rem;color:var(--text);user-select:none;
+}
+.sb-item-header:hover{background:var(--s2)}
+.sb-item-header.open{color:var(--c)}
+.sb-chevron{font-size:.6rem;color:var(--muted);transition:transform .2s}
+.sb-item-header.open .sb-chevron{transform:rotate(180deg);color:var(--c)}
+.sb-item-body{
+  max-height:0;overflow:hidden;transition:max-height .3s ease;
+  font-size:.6rem;color:var(--muted);line-height:1.7;
+}
+.sb-item-body.open{max-height:600px}
+.sb-item-content{padding:12px 16px 16px}
+
+/* APP MAIN */
+.app-main{flex:1;min-width:0;display:flex;flex-direction:column}
+
+/* TABS */
+.tabs{
+  display:flex;background:var(--s1);border-bottom:1px solid var(--border);
+  position:sticky;top:52px;z-index:200;flex-shrink:0;overflow-x:auto;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;
+  text-transform:uppercase;padding:11px 20px;cursor:pointer;color:var(--muted);
+  border:none;border-bottom:2px solid transparent;background:none;
+  transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:6px;
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--c);border-bottom-color:var(--c)}
+
+/* TAB PANELS */
+.tab-panels{flex:1;overflow-y:auto}
+.tab-panel{display:none;padding:18px}
+.tab-panel.active{display:block}
+
+/* ============================================================
+   SHARED COMPONENTS
+============================================================ */
+.wrap-inner{max-width:1400px;margin:0 auto}
+
+/* Panel */
+.panel{background:var(--s1);border:1px solid var(--border);border-radius:3px;margin-bottom:14px}
+.ph{
+  padding:9px 14px;border-bottom:1px solid var(--border);
+  background:var(--s2);display:flex;align-items:center;
+  justify-content:space-between;gap:8px;
+}
+.phl{display:flex;align-items:center;gap:7px}
+.pdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.ptitle{font-size:.57rem;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+.pb{padding:14px}
+
+/* Grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.g6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.gcfg{display:grid;grid-template-columns:360px 1fr;gap:14px}
+
+/* Select */
+.sw{position:relative;margin-bottom:11px}
+.sl-lbl{font-size:.55rem;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between}
+.sl-badge{font-size:.52rem;padding:1px 5px;border:1px solid;border-radius:1px}
+select{
+  width:100%;background:var(--s3);border:1px solid var(--border2);
+  color:var(--text);font-family:'DM Mono',monospace;font-size:.63rem;
+  padding:7px 26px 7px 8px;appearance:none;cursor:pointer;
+  border-radius:2px;outline:none;transition:border-color .15s;
+}
+select:hover,select:focus{border-color:var(--c)}
+.sa{position:absolute;right:8px;bottom:8px;color:var(--muted);pointer-events:none;font-size:.6rem}
+
+/* Section divider */
+.sec-lbl{
+  font-size:.53rem;text-transform:uppercase;letter-spacing:.2em;
+  color:var(--muted);margin:14px 0 9px;
+  display:flex;align-items:center;gap:6px;
+}
+.sec-lbl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Slider */
+.sg{margin-bottom:10px}
+.st{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.sn{font-size:.62rem;color:var(--text)}
+.sv{font-size:.68rem;font-weight:700;min-width:80px;text-align:right}
+input[type=range]{-webkit-appearance:none;width:100%;height:2px;background:var(--border2);border-radius:1px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;cursor:pointer;transition:transform .1s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.4)}
+.r0::-webkit-slider-thumb{background:var(--c);box-shadow:0 0 5px var(--c)}
+.r1::-webkit-slider-thumb{background:var(--sim);box-shadow:0 0 5px var(--sim)}
+.r2::-webkit-slider-thumb{background:var(--lab);box-shadow:0 0 5px var(--lab)}
+.r3::-webkit-slider-thumb{background:var(--c3);box-shadow:0 0 5px var(--c3)}
+
+/* Model filter bar */
+.mfbtn{
+  font-family:'DM Mono',monospace;font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 7px;border-radius:2px;cursor:pointer;border:1px solid var(--border2);
+  background:transparent;color:var(--muted);transition:all .15s;
+}
+.mfbtn.active,.mfbtn:hover{border-color:var(--c);color:var(--c);background:rgba(0,229,255,.06)}
+
+/* Model buttons — div with inner content + ⓘ button */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.mbtn{position:relative;
+  background:var(--s2);border:1px solid var(--border);color:var(--muted);
+  font-family:'DM Mono',monospace;font-size:.57rem;padding:0;
+  cursor:pointer;text-align:left;transition:all .15s;border-radius:2px;
+  display:flex;align-items:stretch;overflow:hidden;
+}
+.mbtn-inner{flex:1;padding:7px 8px;display:flex;flex-direction:column;gap:2px}
+.mbtn-info{
+  flex-shrink:0;width:22px;background:transparent;border:none;border-left:1px solid var(--border);
+  color:var(--dim);cursor:pointer;font-size:.62rem;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;padding:0;
+}
+.mbtn-info:hover{background:rgba(0,229,255,.12);color:var(--c);border-left-color:var(--c)}
+.mbtn:hover,.mbtn:hover .mbtn-inner{border-color:var(--c);color:var(--text)}
+.mbtn:hover{border-color:var(--c)}
+.mbtn.active{background:rgba(0,229,255,.06);border-color:var(--c)}
+.mbtn.active .mbtn-inner{color:var(--c)}
+.mbtn .mn{display:block;font-weight:700;margin-bottom:1px}
+.mbtn .ms{font-size:.53rem;color:var(--muted)}
+.mbtn.active .ms{color:rgba(0,229,255,.45)}
+.mbtn.mhidden{display:none}
+
+/* Quant */
+.qgrid{display:flex;gap:4px;flex-wrap:wrap}
+.qbtn{
+  background:var(--s2);border:1px solid var(--border);color:var(--muted);
+  font-family:'DM Mono',monospace;font-size:.57rem;padding:4px 8px;
+  cursor:pointer;transition:all .15s;border-radius:2px;
+}
+.qbtn:hover{border-color:var(--sim);color:var(--text)}
+.qbtn.active{background:rgba(245,158,11,.08);border-color:var(--sim);color:var(--sim)}
+
+/* Stat cards */
+.scgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.sc{
+  background:var(--s1);border:1px solid var(--border);
+  padding:11px;border-radius:2px;position:relative;overflow:hidden;
+}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.sc-0::before{background:var(--lab)}
+.sc-1::before{background:var(--c)}
+.sc-2::before{background:var(--sim)}
+.sc-3::before{background:var(--c3)}
+.sc-4::before{background:var(--simc)}
+.sc-5::before{background:var(--c5)}
+.sc-lbl{font-size:.5rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-bottom:4px}
+.sc-val{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;line-height:1}
+.sc-unit{font-size:.52rem;color:var(--muted);margin-top:2px}
+
+/* Bar */
+.bar-bg{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:3px}
+.bar-fill{height:100%;border-radius:3px;transition:width .4s ease,background .3s}
+
+/* Alerts */
+.alert{padding:8px 11px;border:1px solid;font-size:.6rem;display:flex;gap:8px;align-items:flex-start;border-radius:2px;margin-bottom:7px;line-height:1.5}
+.ao{border-color:var(--lab);background:rgba(74,222,128,.04);color:var(--lab)}
+.aw{border-color:var(--c3);background:rgba(255,214,10,.04);color:var(--c3)}
+.ad{border-color:var(--danger);background:rgba(255,64,64,.04);color:var(--danger)}
+.ai{border-color:var(--simc);background:rgba(34,211,238,.04);color:var(--simc)}
+
+/* Terminal */
+.terminal{
+  background:#020509;border:1px solid var(--border);border-top:none;
+  padding:14px;min-height:180px;font-size:.68rem;line-height:1.8;position:relative;
+}
+.term-out{color:var(--text);white-space:pre-wrap;word-break:break-word}
+.cursor{display:inline-block;width:6px;height:12px;background:var(--lab);animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:1px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.tps-live{position:absolute;top:10px;right:12px;font-size:.57rem;color:var(--muted);display:flex;align-items:center;gap:5px}
+.ldot{width:5px;height:5px;border-radius:50%;background:var(--lab);box-shadow:0 0 5px var(--lab);animation:lpulse 1.5s ease-in-out infinite}
+@keyframes lpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.5)}}
+.lval{color:var(--lab);font-weight:700}
+
+/* Run button */
+.runbtn{
+  background:transparent;border:1px solid var(--lab);color:var(--lab);
+  font-family:'DM Mono',monospace;font-size:.6rem;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;padding:8px 18px;
+  cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;border-radius:2px;
+}
+.runbtn:hover{background:rgba(74,222,128,.08);box-shadow:0 0 12px rgba(74,222,128,.15)}
+.runbtn.running{border-color:var(--sim);color:var(--sim);background:rgba(245,158,11,.06)}
+.crow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+
+/* KV vis */
+.kvvis{display:flex;gap:1.5px;margin-top:5px;height:16px;border-radius:2px;overflow:hidden}
+.kvseg{flex:1;border-radius:1px}
+
+/* Accordion (horizontal) */
+.accordion{border:1px solid var(--border);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.acc-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;cursor:pointer;background:var(--s2);
+  font-size:.62rem;color:var(--muted);transition:all .15s;user-select:none;
+  border-bottom:1px solid transparent;
+}
+.acc-header:hover{color:var(--text)}
+.acc-header.open{color:var(--c);border-bottom-color:var(--border)}
+.acc-chev{font-size:.6rem;transition:transform .2s}
+.acc-header.open .acc-chev{transform:rotate(180deg)}
+.acc-body{max-height:0;overflow:hidden;transition:max-height .35s ease}
+.acc-body.open{max-height:800px}
+.acc-inner{padding:14px}
+
+/* Price table */
+.ptbl{width:100%;border-collapse:collapse;font-size:.6rem}
+.ptbl th{text-align:left;color:var(--muted);font-size:.52rem;text-transform:uppercase;letter-spacing:.1em;padding:6px 8px;border-bottom:1px solid var(--border);font-weight:400}
+.ptbl td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.ptbl tr:last-child td{border-bottom:none}
+.ptbl tr:hover td{background:var(--s2)}
+.price-val{font-weight:700}
+.price-best{color:var(--lab)}
+.price-high{color:var(--danger)}
+.price-trend-up{color:var(--danger);font-size:.55rem}
+.price-trend-dn{color:var(--lab);font-size:.55rem}
+.price-trend-eq{color:var(--muted);font-size:.55rem}
+.stock-yes{color:var(--lab)}
+.stock-no{color:var(--danger)}
+.stock-low{color:var(--c3)}
+
+/* Country selector modal */
+.cmodal{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:400;
+  display:none;align-items:flex-start;justify-content:flex-end;
+  padding:60px 20px 0;backdrop-filter:blur(4px);
+}
+.cmodal.open{display:flex}
+.cmodal-box{
+  background:var(--s1);border:1px solid var(--border);border-radius:4px;
+  width:220px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.cmodal-item{
+  display:flex;align-items:center;gap:10px;padding:11px 14px;
+  cursor:pointer;font-size:.65rem;transition:background .15s;border-bottom:1px solid var(--border);
+}
+.cmodal-item:last-child{border-bottom:none}
+.cmodal-item:hover{background:var(--s2)}
+.cmodal-item.active{color:var(--c);background:rgba(0,229,255,.05)}
+.cflag{font-size:1.1rem}
+
+/* Share toast */
+.toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(60px);
+  background:var(--s2);border:1px solid var(--c);color:var(--c);
+  font-size:.62rem;padding:9px 18px;border-radius:2px;z-index:9999;
+  transition:transform .3s ease;pointer-events:none;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* Compare bars */
+.cmprow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cmplbl{font-size:.55rem;color:var(--muted);width:75px;text-align:right;flex-shrink:0}
+.cmpbg{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden}
+.cmpfill{height:100%;border-radius:4px;transition:width .5s ease}
+
+/* bk grid */
+.bkg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.bk{background:var(--s2);border:1px solid var(--border);padding:9px;border-radius:2px}
+.bkl{font-size:.52rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.bkv{font-size:.72rem;font-weight:700}
+
+/* mem alloc */
+.mabg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:10px}
+.mab-lbl{font-size:.55rem;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.1em}
+
+/* price badge */
+.price-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);
+  padding:3px 8px;border-radius:2px;font-size:.58rem;color:var(--sim);
+}
+
+/* Responsive */
+@keyframes beakerGlow{0%,100%{box-shadow:0 0 8px rgba(0,229,255,.2),inset 0 0 8px rgba(0,229,255,.05)}50%{box-shadow:0 0 20px rgba(0,229,255,.35),inset 0 0 14px rgba(0,229,255,.1)}}
+
+/* Floating simulate button — LEFT EDGE TAB */
+.fab{
+  position:fixed;left:0;top:50%;transform:translateY(-50%);
+  z-index:500;display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+  pointer-events:none;
+}
+.fab-btn{
+  pointer-events:all;
+  background:linear-gradient(180deg,rgba(74,222,128,.15),rgba(74,222,128,.07));
+  border:1px solid var(--lab);border-left:none;color:var(--lab);
+  font-family:'DM Mono',monospace;font-size:.58rem;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;
+  padding:16px 8px 16px 4px;
+  border-radius:0 6px 6px 0;cursor:pointer;
+  writing-mode:vertical-rl;text-orientation:mixed;
+  transition:all .2s cubic-bezier(.4,0,.2,1);
+  display:flex;align-items:center;gap:9px;
+  box-shadow:3px 0 18px rgba(74,222,128,.1);
+  white-space:nowrap;
+}
+.fab-btn:hover{
+  background:linear-gradient(180deg,rgba(74,222,128,.25),rgba(74,222,128,.14));
+  box-shadow:5px 0 28px rgba(74,222,128,.22);
+  padding-left:10px;letter-spacing:.15em;
+}
+.fab-btn.running{
+  border-color:var(--danger);color:var(--danger);
+  background:linear-gradient(180deg,rgba(255,64,64,.14),rgba(255,64,64,.06));
+  box-shadow:3px 0 18px rgba(255,64,64,.15);
+}
+.fab-btn.running:hover{
+  background:linear-gradient(180deg,rgba(255,64,64,.22),rgba(255,64,64,.1));
+  box-shadow:5px 0 28px rgba(255,64,64,.2);
+}
+.fab-pulse{
+  pointer-events:all;width:6px;height:6px;border-radius:50%;
+  background:var(--danger);animation:lpulse 1s ease-in-out infinite;
+  display:none;margin-left:3px;
+}
+
+/* Model info overlay */
+.minfo-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:600;
+  display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(6px);
+}
+.minfo-overlay.open{display:flex}
+.minfo-box{
+  background:var(--s1);border:1px solid var(--border2);border-radius:6px;
+  width:min(540px,90vw);max-height:85vh;overflow-y:auto;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);
+}
+.minfo-box::-webkit-scrollbar{width:3px}
+.minfo-box::-webkit-scrollbar-thumb{background:var(--border2)}
+.minfo-header{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s2);
+}
+.minfo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--c)}
+.minfo-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;transition:color .15s}
+.minfo-close:hover{color:var(--danger)}
+.minfo-body{padding:18px}
+.minfo-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:.62rem}
+.minfo-row:last-child{border-bottom:none}
+.minfo-key{color:var(--muted)}
+.minfo-val{color:var(--text);font-weight:700;text-align:right}
+.minfo-tag{display:inline-block;font-size:.5rem;padding:2px 6px;border-radius:2px;border:1px solid;margin-left:4px;vertical-align:middle}
+
+/* Cost/perf tab */
+.costgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:14px}
+.cost-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:3px;
+  padding:11px;position:relative;overflow:hidden;transition:border-color .15s;cursor:default;
+}
+.cost-card:hover{border-color:var(--border2)}
+.cost-card.winner{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.04)}
+.cost-card.winner::before{content:'BEST VALUE';position:absolute;top:6px;right:6px;font-size:.44rem;letter-spacing:.15em;color:var(--lab);font-family:'DM Mono',monospace}
+.cc-name{font-size:.6rem;font-weight:700;margin-bottom:6px;color:var(--text)}
+.cc-tps{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--lab);line-height:1}
+.cc-unit{font-size:.5rem;color:var(--muted)}
+.cc-price{font-size:.58rem;color:var(--sim);margin-top:4px}
+.cc-ratio{font-size:.65rem;font-weight:700;color:var(--c3);margin-top:2px}
+.cc-bar{height:3px;background:var(--border);border-radius:2px;margin-top:6px;overflow:hidden}
+.cc-bar-fill{height:100%;border-radius:2px;background:var(--lab);transition:width .5s ease}
+
+@media(max-width:1000px){.gcfg{grid-template-columns:1fr}.g6{grid-template-columns:repeat(3,1fr)}.scgrid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.scgrid{grid-template-columns:repeat(2,1fr)}.g3,.g4{grid-template-columns:1fr 1fr}.mabg{grid-template-columns:1fr 1fr}.bkg{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.scgrid{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="z1">
+
+<!-- COUNTRY MODAL -->
+<div class="cmodal" id="cmodal" onclick="if(event.target===this)closeCModal()">
+  <div class="cmodal-box">
+    <div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:.55rem;text-transform:uppercase;letter-spacing:.2em;color:var(--muted)">Select Region</div>
+    <div class="cmodal-item active" data-country="US" onclick="setCountry(this)"><span class="cflag">🇺🇸</span>United States</div>
+    <div class="cmodal-item" data-country="IN" onclick="setCountry(this)"><span class="cflag">🇮🇳</span>India</div>
+    <div class="cmodal-item" data-country="CN" onclick="setCountry(this)"><span class="cflag">🇨🇳</span>China</div>
+    <div class="cmodal-item" data-country="EU" onclick="setCountry(this)"><span class="cflag">🇪🇺</span>Europe</div>
+    <div class="cmodal-item" data-country="ROW" onclick="setCountry(this)"><span class="cflag">🌍</span>Rest of World</div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Link copied!</div>
+
+<!-- Floating Simulate Button — opens token stream directly -->
+<div class="fab" id="fab" style="display:none">
+  <button class="fab-btn" id="fab-btn" onclick="fabSimulate()" title="Run token simulation">
+    <span id="fab-icon">▶</span>
+    <span id="fab-lbl">Simulate</span>
+  </button>
+  <div class="fab-pulse" id="fab-pulse"></div>
+</div>
+
+<!-- Model Info Overlay -->
+<div class="minfo-overlay" id="minfo-overlay" onclick="if(event.target===this)closeMInfo()">
+  <div class="minfo-box">
+    <div class="minfo-header">
+      <div class="minfo-name" id="minfo-name">Model Info</div>
+      <button class="minfo-close" onclick="closeMInfo()">✕</button>
+    </div>
+    <div class="minfo-body" id="minfo-body"></div>
+  </div>
+</div>
+
+<div class="app">
+
+<!-- HEADER -->
+<header>
+  <!-- SimuLab Logo 3: Beaker Badge + wordmark -->
+  <div style="display:flex;align-items:center;gap:10px;cursor:pointer" onclick="showPage('landing')">
+    <div style="width:34px;height:34px;background:linear-gradient(135deg,rgba(0,229,255,.15),rgba(76,201,240,.08));border:1px solid rgba(0,229,255,.35);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:beakerGlow 3s ease-in-out infinite">
+      <svg width="20" height="20" viewBox="0 0 28 28" fill="none">
+        <defs>
+          <linearGradient id="bkrG" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#00e5ff"/>
+            <stop offset="100%" stop-color="#4cc9f0" stop-opacity="0.3"/>
+          </linearGradient>
+        </defs>
+        <path d="M10 4 L10 14 L4 22 Q2 26 6 26 L22 26 Q26 26 24 22 L18 14 L18 4" stroke="url(#bkrG)" stroke-width="1.8" stroke-linejoin="round" fill="none"/>
+        <path d="M6 22 Q5 25 8 25 L20 25 Q23 25 22 22 L16 15 L12 15 Z" fill="#00e5ff" opacity="0.12"/>
+        <circle cx="11" cy="20" r="1.5" fill="#00e5ff" opacity="0.6"><animate attributeName="cy" values="20;17;20" dur="2s" repeatCount="indefinite"/></circle>
+        <circle cx="15" cy="22" r="1" fill="#4cc9f0" opacity="0.5"><animate attributeName="cy" values="22;18;22" dur="2.5s" begin="0.5s" repeatCount="indefinite"/></circle>
+        <line x1="8" y1="4" x2="20" y2="4" stroke="#00e5ff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:-0.03em;line-height:1;color:#e8f4ff">Simu<span style="color:#00e5ff">Lab</span></div>
+      <div style="font-size:0.42rem;letter-spacing:0.18em;text-transform:uppercase;color:#2a4a6a;margin-top:1px;font-family:'DM Mono',monospace">LLM · Hardware · Simulator</div>
+    </div>
+  </div>
+
+  <div class="hdr-right">
+    <div class="country-pill" id="country-pill" onclick="openCModal()">
+      <span class="country-flag" id="cflag">🇺🇸</span>
+      <span id="cname">US</span>
+      <span style="color:var(--muted);font-size:.55rem">▾</span>
+    </div>
+    <button class="hbtn hbtn-share" onclick="shareConfig()">🔗 Share</button>
+    <button class="hbtn hbtn-menu" id="sidebar-toggle" onclick="toggleSidebar()">☰ More</button>
+  </div>
+</header>
+
+<!-- ============================================================
+     LANDING PAGE
+============================================================ -->
+<div class="page active" id="page-landing">
+  <div class="hero z1">
+
+    <!-- Big beaker logo for landing -->
+    <div class="hero-logo">
+      <div style="display:flex;align-items:center;gap:18px">
+        <div style="width:72px;height:72px;background:linear-gradient(135deg,rgba(0,229,255,.12),rgba(76,201,240,.05));border:1px solid rgba(0,229,255,.3);border-radius:16px;display:flex;align-items:center;justify-content:center;animation:beakerGlow 3s ease-in-out infinite;flex-shrink:0">
+          <svg width="44" height="44" viewBox="0 0 28 28" fill="none">
+            <defs>
+              <linearGradient id="bkrH" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#00e5ff"/>
+                <stop offset="100%" stop-color="#4cc9f0" stop-opacity="0.3"/>
+              </linearGradient>
+              <filter id="bkrF"><feGaussianBlur stdDeviation="1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <path d="M10 4 L10 14 L4 22 Q2 26 6 26 L22 26 Q26 26 24 22 L18 14 L18 4" stroke="url(#bkrH)" stroke-width="1.8" stroke-linejoin="round" fill="none" filter="url(#bkrF)"/>
+            <path d="M6 22 Q5 25 8 25 L20 25 Q23 25 22 22 L16 15 L12 15 Z" fill="#00e5ff" opacity="0.14"/>
+            <circle cx="11" cy="20" r="1.8" fill="#00e5ff" opacity="0.7"><animate attributeName="cy" values="20;16;20" dur="2s" repeatCount="indefinite"/></circle>
+            <circle cx="15" cy="22" r="1.2" fill="#4cc9f0" opacity="0.5"><animate attributeName="cy" values="22;17;22" dur="2.5s" begin="0.5s" repeatCount="indefinite"/></circle>
+            <circle cx="12" cy="18" r="0.8" fill="#00e5ff" opacity="0.3"><animate attributeName="cy" values="18;14;18" dur="3s" begin="1s" repeatCount="indefinite"/></circle>
+            <line x1="8" y1="4" x2="20" y2="4" stroke="#00e5ff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:3rem;letter-spacing:-0.04em;line-height:1;color:#e8f4ff">Simu<span style="color:#00e5ff">Lab</span></div>
+          <div style="font-size:0.52rem;letter-spacing:0.22em;text-transform:uppercase;color:#1e3a55;font-family:'DM Mono',monospace;margin-top:4px">LLM · Hardware · Inference Simulator</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-tagline">
+      Build your <em>AI rig</em> before you buy it.
+    </div>
+
+    <div class="hero-sub">
+      Simulate LLM inference performance across any GPU, RAM and SSD combination. See real token speeds, memory allocation and hardware prices — before spending a rupee, dollar or yuan.
+    </div>
+
+    <div class="hero-stats">
+      <div class="hstat"><span class="hstat-val">60+</span><span class="hstat-lbl">GPU Presets</span></div>
+      <div class="hstat"><span class="hstat-val" style="color:var(--sim)">5</span><span class="hstat-lbl">Regions</span></div>
+      <div class="hstat"><span class="hstat-val" style="color:var(--lab)">24+</span><span class="hstat-lbl">LLM Models</span></div>
+      <div class="hstat"><span class="hstat-val" style="color:var(--c3)">Free</span><span class="hstat-lbl">Always</span></div>
+    </div>
+
+    <div class="hero-cta">
+      <button class="cta-primary" onclick="showPage('app')">⚡ Start Simulating</button>
+      <button class="cta-secondary" onclick="showPage('app');switchTab('prices')">💰 Check Prices</button>
+    </div>
+
+    <div style="font-size:.5rem;color:var(--dim);letter-spacing:.15em;text-transform:uppercase;margin-top:8px">
+      No signup · No install · Works on mobile
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================================================
+     APP PAGE
+============================================================ -->
+<div class="page" id="page-app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sb-header">
+      <span>Advanced</span>
+      <button class="sb-close" onclick="toggleSidebar()">✕</button>
+    </div>
+
+    <!-- CPU Details -->
+    <div class="sb-item">
+      <div class="sb-item-header" onclick="toggleSBItem(this)">
+        <span>🧠 CPU Details</span><span class="sb-chevron">▾</span>
+      </div>
+      <div class="sb-item-body">
+        <div class="sb-item-content" id="sb-cpu-content">
+          <div style="color:var(--muted);font-size:.58rem">Select a CPU in Configure to see details here.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GPU Cores -->
+    <div class="sb-item">
+      <div class="sb-item-header" onclick="toggleSBItem(this)">
+        <span>🎮 GPU Cores</span><span class="sb-chevron">▾</span>
+      </div>
+      <div class="sb-item-body">
+        <div class="sb-item-content" id="sb-gpu-content">
+          <div style="color:var(--muted);font-size:.58rem">Select a GPU to see core utilization.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Power & Thermals -->
+    <div class="sb-item">
+      <div class="sb-item-header" onclick="toggleSBItem(this)">
+        <span>⚡ Power & Thermals</span><span class="sb-chevron">▾</span>
+      </div>
+      <div class="sb-item-body">
+        <div class="sb-item-content" id="sb-power-content">
+          <div style="color:var(--muted);font-size:.58rem">Run a simulation to see power estimates.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Real Benchmarks -->
+    <div class="sb-item">
+      <div class="sb-item-header" onclick="toggleSBItem(this)">
+        <span>📊 Real Benchmarks</span><span class="sb-chevron">▾</span>
+      </div>
+      <div class="sb-item-body">
+        <div class="sb-item-content">
+          <div style="font-size:.58rem;color:var(--muted);margin-bottom:10px">Community llama.cpp results</div>
+          <div id="sb-bench-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share build -->
+    <div class="sb-item">
+      <div class="sb-item-header" onclick="toggleSBItem(this)">
+        <span>🔗 Share Build</span><span class="sb-chevron">▾</span>
+      </div>
+      <div class="sb-item-body">
+        <div class="sb-item-content">
+          <div style="font-size:.58rem;color:var(--muted);margin-bottom:8px;line-height:1.6">Share your exact config with anyone. All settings encoded in the URL.</div>
+          <div id="share-url-box" style="font-size:.55rem;color:var(--text);background:var(--s3);border:1px solid var(--border2);padding:8px;border-radius:2px;word-break:break-all;margin-bottom:8px;line-height:1.6;max-height:60px;overflow:auto"></div>
+          <button onclick="copyShareURL()" style="background:rgba(0,229,255,.08);border:1px solid var(--c);color:var(--c);font-family:'DM Mono',monospace;font-size:.58rem;padding:7px 14px;cursor:pointer;border-radius:2px;width:100%;letter-spacing:.1em;text-transform:uppercase">📋 Copy Link</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="app-main">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="configure">⚙ Configure</button>
+      <button class="tab" data-tab="compare">⚔ Compare</button>
+      <button class="tab" data-tab="prices">💰 Prices</button>
+      <button class="tab" data-tab="costperf">📊 Cost/Perf</button>
+    </div>
+
+    <div class="tab-panels">
+
+      <!-- ===== TAB: CONFIGURE ===== -->
+      <div class="tab-panel active" id="tab-configure">
+        <div class="gcfg">
+
+          <!-- LEFT: Config -->
+          <div>
+
+            <!-- CPU -->
+            <div class="panel">
+              <div class="ph"><div class="phl"><div class="pdot" style="background:var(--simc);box-shadow:0 0 5px var(--simc)"></div><span class="ptitle">Processor</span></div><span class="sl-badge" id="cpu-badge" style="border-color:rgba(76,201,240,.35);color:var(--simc)">Intel</span></div>
+              <div class="pb">
+                <div class="sw"><div class="sl-lbl">CPU Preset</div>
+                  <select id="cpu-select">
+                    <optgroup label="── Intel Core Ultra 200 (Arrow Lake)">
+                      <option value="i9-285k">Core Ultra 9 285K — 24c/24t, 5.7GHz, 36MB L3</option>
+                      <option value="i7-265k">Core Ultra 7 265K — 20c/20t, 5.5GHz, 30MB L3</option>
+                      <option value="i5-245k">Core Ultra 5 245K — 14c/14t, 5.2GHz, 24MB L3</option>
+                      <option value="i5-235k">Core Ultra 5 235K — 14c/14t, 5.0GHz, 24MB L3</option>
+                    </optgroup>
+                    <optgroup label="── Intel Core 14th Gen (Raptor Lake Refresh)">
+                      <option value="i9-14900k" selected>Core i9-14900K — 24c/32t, 6.0GHz, 36MB L3</option>
+                      <option value="i9-14900ks">Core i9-14900KS — 24c/32t, 6.2GHz Special</option>
+                      <option value="i9-14900">Core i9-14900 — 24c/32t, 5.8GHz, 65W</option>
+                      <option value="i7-14700k">Core i7-14700K — 20c/28t, 5.6GHz, 33MB L3</option>
+                      <option value="i7-14700">Core i7-14700 — 20c/28t, 5.4GHz, 65W</option>
+                      <option value="i5-14600k">Core i5-14600K — 14c/20t, 5.3GHz</option>
+                    </optgroup>
+                    <optgroup label="── Intel Core 13th Gen (Raptor Lake)">
+                      <option value="i9-13900k">Core i9-13900K — 24c/32t, 5.8GHz, 36MB L3</option>
+                      <option value="i9-13900ks">Core i9-13900KS — 24c/32t, 6.0GHz Special</option>
+                      <option value="i7-13700k">Core i7-13700K — 16c/24t, 5.4GHz</option>
+                      <option value="i5-13600k">Core i5-13600K — 14c/20t, 5.1GHz</option>
+                    </optgroup>
+                    <optgroup label="── Intel Xeon W (Workstation)">
+                      <option value="xeon-w9-3595x">Xeon W9-3595X — 60c/120t, 4.0GHz, 8-ch DDR5</option>
+                      <option value="xeon-w7-3465x">Xeon W7-3465X — 28c/56t, 4.8GHz, 8-ch DDR5</option>
+                      <option value="xeon-w5-3435x">Xeon W5-3435X — 16c/32t, 4.7GHz, 8-ch DDR5</option>
+                    </optgroup>
+                    <optgroup label="── AMD Ryzen 9000 (Zen 5)">
+                      <option value="r9-9950x">Ryzen 9 9950X — 16c/32t, 5.7GHz, 64MB L3</option>
+                      <option value="r9-9900x">Ryzen 9 9900X — 12c/24t, 5.6GHz, 64MB L3</option>
+                      <option value="r7-9700x">Ryzen 7 9700X — 8c/16t, 5.5GHz, 32MB L3</option>
+                      <option value="r5-9600x">Ryzen 5 9600X — 6c/12t, 5.4GHz, 32MB L3</option>
+                    </optgroup>
+                    <optgroup label="── AMD Ryzen 7000 (Zen 4)">
+                      <option value="r9-7950x3d">Ryzen 9 7950X3D — 16c/32t, 5.7GHz, 128MB 3D V-Cache</option>
+                      <option value="r9-7900x3d">Ryzen 9 7900X3D — 12c/24t, 5.6GHz, 128MB 3D V-Cache</option>
+                      <option value="r9-7950x">Ryzen 9 7950X — 16c/32t, 5.7GHz, 64MB L3</option>
+                      <option value="r9-7900x">Ryzen 9 7900X — 12c/24t, 5.6GHz, 64MB L3</option>
+                      <option value="r7-7800x3d">Ryzen 7 7800X3D — 8c/16t, 5.0GHz, 96MB 3D V-Cache</option>
+                      <option value="r7-7700x">Ryzen 7 7700X — 8c/16t, 5.4GHz, 32MB L3</option>
+                      <option value="r5-7600x">Ryzen 5 7600X — 6c/12t, 5.3GHz, 32MB L3</option>
+                    </optgroup>
+                    <optgroup label="── AMD Threadripper PRO 7000 (Zen 4)">
+                      <option value="tr-7995wx">Threadripper PRO 7995WX — 96c/192t, 5.1GHz, 12-ch</option>
+                      <option value="tr-7985wx">Threadripper PRO 7985WX — 64c/128t, 5.1GHz, 12-ch</option>
+                      <option value="tr-7970x">Threadripper 7970X — 32c/64t, 5.3GHz, 8-ch</option>
+                      <option value="tr-7960x">Threadripper 7960X — 24c/48t, 5.3GHz, 8-ch</option>
+                    </optgroup>
+                    <optgroup label="── AMD EPYC Genoa/Bergamo (Zen 4)">
+                      <option value="epyc-9654">EPYC 9654 — 96c/192t, 3.7GHz, 8-ch DDR5, 384MB L3</option>
+                      <option value="epyc-9554">EPYC 9554 — 64c/128t, 3.75GHz, 8-ch DDR5</option>
+                      <option value="epyc-9374f">EPYC 9374F — 32c/64t, 4.3GHz, 8-ch DDR5</option>
+                      <option value="epyc-9754">EPYC 9754 — 128c/256t Bergamo, 3.1GHz</option>
+                    </optgroup>
+                    <optgroup label="── Apple M4 (2024)">
+                      <option value="m4-ultra">M4 Ultra — 32c CPU, 80c GPU, 192GB unified, 819 GB/s</option>
+                      <option value="m4-max">M4 Max — 16c CPU, 40c GPU, 128GB unified, 546 GB/s</option>
+                      <option value="m4-pro">M4 Pro — 14c CPU, 20c GPU, 48GB unified, 273 GB/s</option>
+                      <option value="m4">M4 — 10c CPU, 10c GPU, 32GB unified, 120 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── Apple M3 (2023)">
+                      <option value="m3-ultra">M3 Ultra — 24c CPU, 80c GPU, 192GB unified, 819 GB/s</option>
+                      <option value="m3-max">M3 Max — 16c CPU, 40c GPU, 128GB unified, 546 GB/s</option>
+                      <option value="m3-pro">M3 Pro — 12c CPU, 18c GPU, 36GB unified, 150 GB/s</option>
+                      <option value="m3">M3 — 8c CPU, 10c GPU, 24GB unified, 100 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── Apple M2 (2022)">
+                      <option value="m2-ultra">M2 Ultra — 24c CPU, 76c GPU, 192GB unified, 800 GB/s</option>
+                      <option value="m2-max">M2 Max — 12c CPU, 38c GPU, 96GB unified, 400 GB/s</option>
+                      <option value="m2-pro">M2 Pro — 12c CPU, 19c GPU, 32GB unified, 200 GB/s</option>
+                    </optgroup>
+                  </select><div class="sa">▾</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- GPU -->
+            <div class="panel">
+              <div class="ph"><div class="phl"><div class="pdot" style="background:var(--sim);box-shadow:0 0 5px var(--sim)"></div><span class="ptitle">GPU / VRAM</span></div><span class="sl-badge" id="gpu-badge" style="border-color:rgba(245,158,11,.35);color:var(--sim)">NVIDIA</span></div>
+              <div class="pb">
+                <div class="sw"><div class="sl-lbl">GPU Preset</div>
+                  <select id="gpu-select">
+                    <optgroup label="── NVIDIA RTX 50 Series (Blackwell)">
+                      <option value="rtx5090">RTX 5090 — 32GB GDDR7, 1792 GB/s, 600W</option>
+                      <option value="rtx5080">RTX 5080 — 16GB GDDR7, 960 GB/s, 360W</option>
+                      <option value="rtx5070ti">RTX 5070 Ti — 16GB GDDR7, 896 GB/s, 300W</option>
+                      <option value="rtx5070">RTX 5070 — 12GB GDDR7, 672 GB/s, 250W</option>
+                      <option value="rtx5060ti">RTX 5060 Ti — 16GB GDDR7, 576 GB/s, 180W</option>
+                    </optgroup>
+                    <optgroup label="── NVIDIA RTX 40 Series (Ada Lovelace)">
+                      <option value="rtx4090" selected>RTX 4090 — 24GB GDDR6X, 1008 GB/s, 450W</option>
+                      <option value="rtx4080s">RTX 4080 Super — 16GB, 736 GB/s, 320W</option>
+                      <option value="rtx4080">RTX 4080 — 16GB, 716 GB/s, 320W</option>
+                      <option value="rtx4070tis">RTX 4070 Ti Super — 16GB, 672 GB/s, 285W</option>
+                      <option value="rtx4070ti">RTX 4070 Ti — 12GB, 504 GB/s, 285W</option>
+                      <option value="rtx4070s">RTX 4070 Super — 12GB, 504 GB/s, 220W</option>
+                      <option value="rtx4070">RTX 4070 — 12GB, 504 GB/s, 200W</option>
+                      <option value="rtx4060ti">RTX 4060 Ti 16GB — 16GB, 288 GB/s, 165W</option>
+                      <option value="rtx4060">RTX 4060 — 8GB, 272 GB/s, 115W</option>
+                    </optgroup>
+                    <optgroup label="── NVIDIA RTX 30 Series (Ampere)">
+                      <option value="rtx3090ti">RTX 3090 Ti — 24GB GDDR6X, 1008 GB/s, 450W</option>
+                      <option value="rtx3090">RTX 3090 — 24GB GDDR6X, 936 GB/s, 350W</option>
+                      <option value="rtx3080ti">RTX 3080 Ti — 12GB, 912 GB/s, 350W</option>
+                      <option value="rtx3080">RTX 3080 — 10GB, 760 GB/s, 320W</option>
+                      <option value="rtx3070ti">RTX 3070 Ti — 8GB, 608 GB/s, 290W</option>
+                      <option value="rtx3070">RTX 3070 — 8GB, 448 GB/s, 220W</option>
+                      <option value="rtx3060ti">RTX 3060 Ti — 8GB, 448 GB/s, 200W</option>
+                      <option value="rtx3060">RTX 3060 — 12GB, 360 GB/s, 170W</option>
+                    </optgroup>
+                    <optgroup label="── NVIDIA H-Series (Hopper — Data Center)">
+                      <option value="h200-sxm">H200 SXM — 141GB HBM3e, 4800 GB/s</option>
+                      <option value="h100-sxm">H100 SXM5 — 80GB HBM3, 3350 GB/s</option>
+                      <option value="h100-pcie">H100 PCIe — 80GB HBM2e, 2000 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── NVIDIA A-Series (Ampere — Data Center)">
+                      <option value="a100-80">A100 SXM4 80GB — HBM2e, 2000 GB/s</option>
+                      <option value="a100-40">A100 PCIe 40GB — HBM2e, 1555 GB/s</option>
+                      <option value="a40">A40 — 48GB GDDR6, 696 GB/s</option>
+                      <option value="a10">A10 — 24GB GDDR6, 600 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── NVIDIA L-Series (Ada — Data Center)">
+                      <option value="l40s">L40S — 48GB GDDR6, 864 GB/s</option>
+                      <option value="l40">L40 — 48GB GDDR6, 864 GB/s</option>
+                      <option value="rtx4000ada">RTX 4000 Ada — 20GB GDDR6, 432 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── AMD Radeon RX 9000 (RDNA4)">
+                      <option value="rx9070xt">RX 9070 XT — 16GB GDDR6, 718 GB/s</option>
+                      <option value="rx9070">RX 9070 — 16GB GDDR6, 640 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── AMD Radeon RX 7000 (RDNA3)">
+                      <option value="rx7900xtx">RX 7900 XTX — 24GB HBM2, 960 GB/s</option>
+                      <option value="rx7900xt">RX 7900 XT — 20GB HBM2, 800 GB/s</option>
+                      <option value="rx7800xt">RX 7800 XT — 16GB GDDR6, 624 GB/s</option>
+                      <option value="rx7700xt">RX 7700 XT — 12GB GDDR6, 432 GB/s</option>
+                      <option value="rx7600xt">RX 7600 XT — 16GB GDDR6, 288 GB/s</option>
+                      <option value="rx7600">RX 7600 — 8GB GDDR6, 288 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── AMD Radeon RX 6000 (RDNA2)">
+                      <option value="rx6900xt">RX 6900 XT — 16GB HBM2, 512 GB/s</option>
+                      <option value="rx6800xt">RX 6800 XT — 16GB HBM2, 512 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── AMD Instinct (CDNA — Data Center)">
+                      <option value="mi300x">MI300X — 192GB HBM3, 5300 GB/s</option>
+                      <option value="mi250x">MI250X — 128GB HBM2e, 3200 GB/s</option>
+                      <option value="mi210">MI210 — 64GB HBM2e, 1600 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── Apple M4 (2024 — Unified)">
+                      <option value="m4-ultra-gpu">M4 Ultra — 192GB unified, 819 GB/s</option>
+                      <option value="m4-max-gpu">M4 Max — 128GB unified, 546 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── Apple M3 (2023 — Unified)">
+                      <option value="m3-ultra-gpu">M3 Ultra — 192GB unified, 819 GB/s</option>
+                      <option value="m3-max-gpu">M3 Max — 128GB unified, 546 GB/s</option>
+                      <option value="m3-pro-gpu">M3 Pro — 36GB unified, 150 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── Apple M2 (2022 — Unified)">
+                      <option value="m2-ultra-gpu">M2 Ultra — 192GB unified, 800 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── No GPU (CPU inference)">
+                      <option value="igpu">CPU-only — 0GB VRAM (slow)</option>
+                    </optgroup>
+                  </select><div class="sa">▾</div>
+                </div>
+                <div class="sg"><div class="st"><span class="sn">VRAM</span><span class="sv" id="vram-disp" style="color:var(--sim)">24 GB</span></div><input type="range" class="r1" id="vram-sl" min="0" max="192" step="4" value="24"></div>
+                <div class="sg"><div class="st"><span class="sn">BW</span><span class="sv" id="vbw-disp" style="color:var(--sim)">1008 GB/s</span></div><input type="range" class="r1" id="vbw-sl" min="50" max="5300" step="50" value="1008"></div>
+
+                <!-- Multi-GPU accordion -->
+                <div class="accordion">
+                  <div class="acc-header" onclick="toggleAcc(this)"><span>Multi-GPU</span><span class="acc-chev">▾</span></div>
+                  <div class="acc-body"><div class="acc-inner">
+                    <div class="sg"><div class="st"><span class="sn">GPU Count</span><span class="sv" id="gcnt-disp" style="color:var(--simc)">1×</span></div><input type="range" class="r0" id="gcnt-sl" min="1" max="8" step="1" value="1"></div>
+                    <div id="mgpu-note" style="font-size:.57rem;color:var(--muted);line-height:1.5"></div>
+                  </div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RAM -->
+            <div class="panel">
+              <div class="ph"><div class="phl"><div class="pdot" style="background:var(--c);box-shadow:0 0 5px var(--c)"></div><span class="ptitle">System RAM</span></div></div>
+              <div class="pb">
+                <div class="sw"><div class="sl-lbl">RAM Preset</div>
+                  <select id="ram-select">
+                    <optgroup label="── DDR5 Desktop (High Performance)">
+                      <option value="ddr5-8000-64">DDR5-8000 64GB — ~128 GB/s (OC)</option>
+                      <option value="ddr5-7200-64">DDR5-7200 64GB — ~115 GB/s (OC)</option>
+                      <option value="ddr5-6800-128">DDR5-6800 128GB — ~109 GB/s</option>
+                      <option value="ddr5-6400-128">DDR5-6400 128GB — ~102 GB/s</option>
+                      <option value="ddr5-6400-64">DDR5-6400 64GB — ~102 GB/s</option>
+                      <option value="ddr5-6000-64" selected>DDR5-6000 64GB — ~96 GB/s</option>
+                      <option value="ddr5-6000-32">DDR5-6000 32GB — ~96 GB/s</option>
+                      <option value="ddr5-5600-64">DDR5-5600 64GB — ~90 GB/s</option>
+                      <option value="ddr5-5200-32">DDR5-5200 32GB — ~83 GB/s</option>
+                      <option value="ddr5-4800-32">DDR5-4800 32GB — ~77 GB/s (JEDEC)</option>
+                    </optgroup>
+                    <optgroup label="── DDR4 Desktop">
+                      <option value="ddr4-4000-32">DDR4-4000 32GB — ~64 GB/s (OC)</option>
+                      <option value="ddr4-3600-128">DDR4-3600 128GB — ~57 GB/s</option>
+                      <option value="ddr4-3600-64">DDR4-3600 64GB — ~57 GB/s</option>
+                      <option value="ddr4-3200-64">DDR4-3200 64GB — ~51 GB/s</option>
+                      <option value="ddr4-3200-32">DDR4-3200 32GB — ~51 GB/s</option>
+                      <option value="ddr4-2666-16">DDR4-2666 16GB — ~43 GB/s</option>
+                      <option value="ddr4-2133-16">DDR4-2133 16GB — ~34 GB/s (base)</option>
+                    </optgroup>
+                    <optgroup label="── DDR3 Legacy">
+                      <option value="ddr3-1866-32">DDR3-1866 32GB — ~30 GB/s</option>
+                      <option value="ddr3-1600-16">DDR3-1600 16GB — ~25 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── LPDDR5X (Laptop / Mobile)">
+                      <option value="lpddr5x-8533-64">LPDDR5X-8533 64GB — ~68 GB/s</option>
+                      <option value="lpddr5x-7500-32">LPDDR5X-7500 32GB — ~60 GB/s</option>
+                      <option value="lpddr5-6400-32">LPDDR5-6400 32GB — ~51 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── Server DDR5 ECC RDIMM">
+                      <option value="ddr5-reg-1tb">DDR5 RDIMM 1TB 8-ch — ~400 GB/s</option>
+                      <option value="ddr5-reg-512">DDR5 RDIMM 512GB 8-ch — ~300 GB/s</option>
+                      <option value="ddr5-reg-256">DDR5 RDIMM 256GB 8-ch — ~280 GB/s</option>
+                      <option value="ddr5-reg-128">DDR5 RDIMM 128GB 8-ch — ~250 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── Server DDR4 ECC RDIMM">
+                      <option value="ddr4-reg-512">DDR4 RDIMM 512GB 8-ch — ~170 GB/s</option>
+                      <option value="ddr4-reg-256">DDR4 RDIMM 256GB 8-ch — ~150 GB/s</option>
+                    </optgroup>
+                  </select><div class="sa">▾</div>
+                </div>
+                <div class="sg"><div class="st"><span class="sn">Capacity</span><span class="sv" id="ram-disp" style="color:var(--c)">64 GB</span></div><input type="range" class="r0" id="ram-sl" min="4" max="512" step="4" value="64"></div>
+                <div class="sg"><div class="st"><span class="sn">Bandwidth</span><span class="sv" id="rbw-disp" style="color:var(--c)">96 GB/s</span></div><input type="range" class="r0" id="rbw-sl" min="10" max="500" step="5" value="96"></div>
+              </div>
+            </div>
+
+            <!-- SSD -->
+            <div class="panel">
+              <div class="ph"><div class="phl"><div class="pdot" style="background:var(--lab);box-shadow:0 0 5px var(--lab)"></div><span class="ptitle">NVMe SSD</span></div></div>
+              <div class="pb">
+                <div class="sw"><div class="sl-lbl">SSD Preset</div>
+                  <select id="ssd-select">
+                    <optgroup label="── PCIe 5.0 NVMe (2024)">
+                      <option value="g5-crucial">Crucial T705 4TB — 14.5 GB/s</option>
+                      <option value="g5-wd">WD Black SN850X G5 — 14.0 GB/s</option>
+                      <option value="g5-samsung">Samsung 9100 Pro — 14.8 GB/s</option>
+                      <option value="g5-seagate">Seagate FireCuda 540 — 10.0 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── PCIe 4.0 NVMe (Mainstream Fast)">
+                      <option value="980pro" selected>Samsung 990 Pro 2TB — 7.4 GB/s</option>
+                      <option value="980pro-old">Samsung 980 Pro 2TB — 7.0 GB/s</option>
+                      <option value="sn850x">WD Black SN850X 2TB — 7.3 GB/s</option>
+                      <option value="sn770">WD Blue SN770 2TB — 5.1 GB/s</option>
+                      <option value="mp600pro">Corsair MP600 Pro 2TB — 7.1 GB/s</option>
+                      <option value="sk-platinum">SK Hynix P41 2TB — 7.0 GB/s</option>
+                      <option value="firecuda530">Seagate FireCuda 530 4TB — 7.3 GB/s</option>
+                      <option value="sabrent-rocket4">Sabrent Rocket 4 Plus 4TB — 7.1 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── PCIe 3.0 NVMe">
+                      <option value="970evo">Samsung 970 Evo Plus 2TB — 3.5 GB/s</option>
+                      <option value="sn750">WD Black SN750 2TB — 3.4 GB/s</option>
+                      <option value="sx8200">ADATA XPG SX8200 Pro 2TB — 3.5 GB/s</option>
+                      <option value="blue-sn570">WD Blue SN570 2TB — 3.5 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── SATA SSD">
+                      <option value="870evo">Samsung 870 Evo 4TB — 0.56 GB/s</option>
+                      <option value="sata">Generic SATA SSD — 0.55 GB/s</option>
+                      <option value="mx500">Crucial MX500 2TB — 0.56 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── Mechanical HDD / NAS">
+                      <option value="wd-red-pro">WD Red Pro 20TB NAS — 0.27 GB/s</option>
+                      <option value="hdd">Generic HDD 7200rpm — 0.15 GB/s</option>
+                      <option value="hdd-slow">HDD 5400rpm — 0.10 GB/s</option>
+                    </optgroup>
+                    <optgroup label="── RAM Disk (tmpfs)">
+                      <option value="ramdisk">RAM Disk (tmpfs) — 30.0 GB/s</option>
+                    </optgroup>
+                  </select><div class="sa">▾</div>
+                </div>
+                <div class="sg"><div class="st"><span class="sn">Read Speed</span><span class="sv" id="ssd-disp" style="color:var(--lab)">7.0 GB/s</span></div><input type="range" class="r2" id="ssd-sl" min="0.1" max="14.5" step="0.1" value="7.0"></div>
+              </div>
+            </div>
+
+            <!-- Model & Quant -->
+            <div class="panel">
+              <div class="ph"><div class="phl"><div class="pdot" style="background:var(--c3);box-shadow:0 0 5px var(--c3)"></div><span class="ptitle">Model & Quantization</span></div></div>
+              <div class="pb">
+                <div class="sec-lbl" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+                  <span>Model</span>
+                  <div id="model-filter-bar" style="display:flex;gap:4px;flex-wrap:wrap">
+                    <button class="mfbtn active" data-filter="all">All</button>
+                    <button class="mfbtn" data-filter="meta">Meta</button>
+                    <button class="mfbtn" data-filter="mistral">Mistral</button>
+                    <button class="mfbtn" data-filter="google">Google</button>
+                    <button class="mfbtn" data-filter="qwen">Qwen</button>
+                    <button class="mfbtn" data-filter="deepseek">DeepSeek</button>
+                    <button class="mfbtn" data-filter="code">Code</button>
+                    <button class="mfbtn" data-filter="moe">MoE</button>
+                    <button class="mfbtn" data-filter="frontier">Frontier</button>
+                  </div>
+                </div>
+                <div class="mgrid" id="model-grid">
+                  <!-- Tiny / Edge -->
+                  <div class="mbtn" data-p="1"   data-l="22"  data-ctx="131072" data-family="microsoft" data-license="MIT"       data-tags="code"><div class="mbtn-inner"><span class="mn">Phi-3.5 Mini</span><span class="ms">1B · 22L · Edge</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="3"   data-l="32"  data-ctx="131072" data-family="meta"    data-license="Llama"       data-tags=""><div class="mbtn-inner"><span class="mn">Llama 3.2 3B</span><span class="ms">3B · 28L · 128K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="4"   data-l="32"  data-ctx="131072" data-family="nvidia"  data-license="Open"        data-tags=""><div class="mbtn-inner"><span class="mn">Nematron Mini 4B</span><span class="ms">4B · 32L · NVIDIA</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="7"   data-l="32"  data-ctx="32768"  data-family="mistral" data-license="Apache 2.0"  data-tags=""><div class="mbtn-inner"><span class="mn">Mistral 7B v0.3</span><span class="ms">7B · 32L · 32K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="7"   data-l="32"  data-ctx="16384"  data-family="mistral" data-license="Apache 2.0"  data-tags="code"><div class="mbtn-inner"><span class="mn">DevStral 7B</span><span class="ms">7B · 32L · Code</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="8"   data-l="32"  data-ctx="131072" data-family="meta"    data-license="Llama"       data-tags=""><div class="mbtn-inner"><span class="mn">Llama 3.1 8B</span><span class="ms">8B · 32L · 128K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="8"   data-l="32"  data-ctx="131072" data-family="meta"    data-license="Llama"       data-tags=""><div class="mbtn-inner"><span class="mn">Llama 3.2 11B</span><span class="ms">11B · 32L · Vision</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="9"   data-l="40"  data-ctx="131072" data-family="mistral" data-license="Apache 2.0"  data-tags=""><div class="mbtn-inner"><span class="mn">Mistral Nemo 12B</span><span class="ms">12B · 40L · 128K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="9"   data-l="32"  data-ctx="32768"  data-family="google"  data-license="Gemma"       data-tags=""><div class="mbtn-inner"><span class="mn">Gemma 3 9B</span><span class="ms">9B · 32L · 32K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="14"  data-l="40"  data-ctx="131072" data-family="microsoft" data-license="MIT"       data-tags="code"><div class="mbtn-inner"><span class="mn">Phi-4 14B</span><span class="ms">14B · 40L · STEM</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="14"  data-l="40"  data-ctx="131072" data-family="google"  data-license="Gemma"       data-tags=""><div class="mbtn-inner"><span class="mn">Gemma 3 12B</span><span class="ms">12B · 40L · Vision</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="14"  data-l="40"  data-ctx="131072" data-family="qwen"    data-license="Apache 2.0"  data-tags="code"><div class="mbtn-inner"><span class="mn">Qwen 2.5 Coder 14B</span><span class="ms">14B · 40L · Code</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="22"  data-l="40"  data-ctx="131072" data-family="mistral" data-license="Apache 2.0"  data-tags="code"><div class="mbtn-inner"><span class="mn">Codestral 22B</span><span class="ms">22B · 40L · Code</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="27"  data-l="46"  data-ctx="8192"   data-family="google"  data-license="Gemma"       data-tags=""><div class="mbtn-inner"><span class="mn">Gemma 2 27B</span><span class="ms">27B · 46L · 8K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="32"  data-l="64"  data-ctx="131072" data-family="qwen"    data-license="Apache 2.0"  data-tags="code"><div class="mbtn-inner"><span class="mn">Qwen 2.5 32B</span><span class="ms">32B · 64L · 128K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="70"  data-l="80"  data-ctx="131072" data-family="meta"    data-license="Llama"       data-tags="" data-active="1"><div class="mbtn-inner"><span class="mn">Llama 3.1 70B</span><span class="ms">70B · 80L · 128K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="70"  data-l="80"  data-ctx="131072" data-family="meta"    data-license="Llama"       data-tags=""><div class="mbtn-inner"><span class="mn">Llama 3.3 70B</span><span class="ms">70B · 80L · 128K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="70"  data-l="80"  data-ctx="131072" data-family="meta"    data-license="Llama"       data-tags=""><div class="mbtn-inner"><span class="mn">Llama 3.2 90B</span><span class="ms">90B · 80L · Vision</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="72"  data-l="80"  data-ctx="131072" data-family="qwen"    data-license="Apache 2.0"  data-tags="code"><div class="mbtn-inner"><span class="mn">Qwen 2.5 72B</span><span class="ms">72B · 80L · 128K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="70"  data-l="80"  data-ctx="131072" data-family="nvidia"  data-license="Open"        data-tags="frontier"><div class="mbtn-inner"><span class="mn">Nematron 70B</span><span class="ms">70B · 80L · Enterprise</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="123" data-l="88"  data-ctx="131072" data-family="mistral" data-license="MRL"         data-tags="frontier"><div class="mbtn-inner"><span class="mn">Mistral Large 2</span><span class="ms">123B · 88L · 128K</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="141" data-l="88"  data-ctx="65536"  data-family="mistral" data-license="Apache 2.0"  data-tags="moe"><div class="mbtn-inner"><span class="mn">Mixtral 8×22B</span><span class="ms">141B MoE · 39B active</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="235" data-l="61"  data-ctx="163840" data-family="deepseek" data-license="MIT"        data-tags="moe frontier"><div class="mbtn-inner"><span class="mn">DeepSeek V3</span><span class="ms">235B MoE · 21B active</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="405" data-l="126" data-ctx="131072" data-family="meta"    data-license="Llama"       data-tags="frontier"><div class="mbtn-inner"><span class="mn">Llama 3.1 405B</span><span class="ms">405B · 126L · GPT-4 class</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                  <div class="mbtn" data-p="671" data-l="61"  data-ctx="163840" data-family="deepseek" data-license="MIT"        data-tags="moe frontier"><div class="mbtn-inner"><span class="mn">DeepSeek R1</span><span class="ms">671B MoE · 37B active</span></div><button class="mbtn-info" onclick="openMInfoById(this)" title="Model info">ⓘ</button></div>
+                </div>
+
+                <!-- Quant accordion -->
+                <div class="accordion" style="margin-top:10px">
+                  <div class="acc-header" onclick="toggleAcc(this)"><span>Quantization & Context</span><span class="acc-chev">▾</span></div>
+                  <div class="acc-body"><div class="acc-inner">
+                    <div class="sec-lbl" style="margin-top:0">Quantization</div>
+                    <div class="qgrid" id="quant-grid">
+                      <button class="qbtn" data-bpw="2.0">Q2_K</button>
+                      <button class="qbtn" data-bpw="3.0">Q3_K_M</button>
+                      <button class="qbtn active" data-bpw="4.5">Q4_K_M</button>
+                      <button class="qbtn" data-bpw="5.0">Q5_K_M</button>
+                      <button class="qbtn" data-bpw="6.0">Q6_K</button>
+                      <button class="qbtn" data-bpw="8.0">Q8_0</button>
+                      <button class="qbtn" data-bpw="16.0">FP16</button>
+                      <button class="qbtn" data-bpw="32.0">FP32</button>
+                    </div>
+                    <div class="sec-lbl">Context & Batch</div>
+                    <div class="sg"><div class="st"><span class="sn">Context Length</span><span class="sv" id="ctx-disp" style="color:var(--c)">4,096 tok</span></div><input type="range" class="r0" id="ctx-sl" min="512" max="131072" step="512" value="4096"></div>
+                    <div class="sg"><div class="st"><span class="sn">Batch Size</span><span class="sv" id="batch-disp" style="color:var(--c3)">1</span></div><input type="range" class="r3" id="batch-sl" min="1" max="64" step="1" value="1"></div>
+                  </div></div>
+                </div>
+              </div>
+            </div>
+
+          </div><!-- end left -->
+
+          <!-- RIGHT: Results -->
+          <div>
+            <!-- Stat cards -->
+            <div class="scgrid">
+              <div class="sc sc-0"><div class="sc-lbl">Decode TPS</div><div class="sc-val" id="tps-stat" style="color:var(--lab)">--</div><div class="sc-unit">tok/s</div></div>
+              <div class="sc sc-1"><div class="sc-lbl">Prefill</div><div class="sc-val" id="pre-stat" style="color:var(--c)">--</div><div class="sc-unit">tok/s</div></div>
+              <div class="sc sc-2"><div class="sc-lbl">Model Size</div><div class="sc-val" id="msz-stat" style="color:var(--sim)">--</div><div class="sc-unit">GB</div></div>
+              <div class="sc sc-3"><div class="sc-lbl">KV Cache</div><div class="sc-val" id="kv-stat" style="color:var(--c3)">--</div><div class="sc-unit">GB</div></div>
+              <div class="sc sc-4"><div class="sc-lbl">Load Time</div><div class="sc-val" id="load-stat" style="color:var(--simc)">--</div><div class="sc-unit">from SSD</div></div>
+              <div class="sc sc-5"><div class="sc-lbl">Bottleneck</div><div class="sc-val" id="neck-stat" style="font-size:.9rem;padding-top:4px">--</div><div class="sc-unit" id="neck-bw">--</div></div>
+            </div>
+
+            <!-- Memory panel -->
+            <div class="panel">
+              <div class="ph"><div class="phl"><div class="pdot" style="background:var(--sim)"></div><span class="ptitle">Memory Allocation</span></div></div>
+              <div class="pb">
+                <div class="mabg">
+                  <div><div class="mab-lbl">VRAM <span id="vram-lbl" style="color:var(--text)">0/24GB</span></div><div class="bar-bg"><div class="bar-fill" id="vram-bar" style="width:0%"></div></div></div>
+                  <div><div class="mab-lbl">RAM <span id="ram-lbl" style="color:var(--text)">0/64GB</span></div><div class="bar-bg"><div class="bar-fill" id="ram-bar" style="width:0%"></div></div></div>
+                  <div><div class="mab-lbl">SSD <span id="ssd-lbl" style="color:var(--text)">0GB</span></div><div class="bar-bg"><div class="bar-fill" id="ssd-bar" style="width:0%"></div></div></div>
+                </div>
+                <div style="margin-bottom:10px">
+                  <div style="font-size:.54rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px">KV Cache fill — <span id="kv-fill-lbl" style="color:var(--c3)">0%</span></div>
+                  <div class="kvvis" id="kvvis"></div>
+                </div>
+                <div class="bkg">
+                  <div class="bk"><div class="bkl">Eff. BW</div><div class="bkv" id="ebw-stat" style="color:var(--sim)">--</div></div>
+                  <div class="bk"><div class="bkl">Batch TPS</div><div class="bkv" id="btps-stat" style="color:var(--c3)">--</div></div>
+                  <div class="bk"><div class="bkl">GPU Layers</div><div class="bkv" id="glay-stat" style="color:var(--simc)">--</div></div>
+                  <div class="bk"><div class="bkl">tok/s per $K</div><div class="bkv" id="tpsk-stat" style="color:var(--lab)">--</div></div>
+                </div>
+                <div id="alert-zone"></div>
+              </div>
+            </div>
+
+            <!-- Token stream -->
+            <div class="panel">
+              <div class="ph" style="justify-content:space-between">
+                <div class="phl"><div class="pdot" style="background:var(--lab)"></div><span class="ptitle">Token Stream</span></div>
+                <div class="crow">
+                  <select id="prompt-sel" style="background:var(--s3);border:1px solid var(--border2);color:var(--muted);font-family:'DM Mono',monospace;font-size:.57rem;padding:5px 8px;border-radius:2px;outline:none;cursor:pointer">
+                    <option value="0">⚡ Transformers</option>
+                    <option value="1">🔁 LLM Inference</option>
+                    <option value="2">💾 Memory BW</option>
+                    <option value="3">📦 Quantization</option>
+                    <option value="4">💿 SSD Offload</option>
+                    <option value="5">🏗 MoE Architecture</option>
+                    <option value="6">🧮 KV Cache</option>
+                    <option value="7">⚖ Speculative Decode</option>
+                    <option value="r">🎲 Random</option>
+                  </select>
+                  <button class="runbtn" id="run-btn"><span id="run-icon">▶</span><span id="run-lbl">RUN</span></button>
+                </div>
+              </div>
+              <div class="terminal">
+                <div class="tps-live" id="tps-live" style="display:none"><div class="ldot"></div><span style="color:var(--muted)">LIVE</span><span class="lval" id="live-tps">0</span></div>
+                <div class="term-out" id="term-out"><span style="color:var(--muted)">// Configure hardware on the left, then press RUN
+// Tokens stream at your estimated throughput speed</span></div><span class="cursor" id="cursor" style="display:none"></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB: COMPARE ===== -->
+      <div class="tab-panel" id="tab-compare">
+        <div class="g2" style="margin-bottom:14px" id="cmp-panels"></div>
+        <div class="panel">
+          <div class="ph"><div class="phl"><div class="pdot" style="background:var(--lab)"></div><span class="ptitle">Head-to-Head</span></div></div>
+          <div class="pb" id="cmp-results"><span style="color:var(--muted);font-size:.6rem">// Configure both builds above</span></div>
+        </div>
+      </div>
+
+      <!-- ===== TAB: PRICES ===== -->
+      <div class="tab-panel" id="tab-prices">
+
+        <!-- Country + currency bar -->
+        <div class="panel">
+          <div class="ph" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div class="phl"><div class="pdot" style="background:var(--sim)"></div><span class="ptitle">Hardware Prices</span></div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div class="price-badge" id="region-badge">🇺🇸 United States · USD</div>
+              <div style="font-size:.55rem;color:var(--muted)">Updated weekly · Approximate retail</div>
+            </div>
+          </div>
+          <div class="pb">
+            <!-- GPU Prices accordion -->
+            <div class="accordion">
+              <div class="acc-header open" onclick="toggleAcc(this)"><span>GPU Prices</span><span class="acc-chev" style="transform:rotate(180deg)">▾</span></div>
+              <div class="acc-body open"><div class="acc-inner">
+                <table class="ptbl" id="gpu-price-table">
+                  <thead><tr><th>GPU</th><th>VRAM</th><th>Price</th><th>7d Trend</th><th>Stock</th><th>Retailer</th></tr></thead>
+                  <tbody id="gpu-price-body"></tbody>
+                </table>
+              </div></div>
+            </div>
+
+            <!-- CPU Prices accordion -->
+            <div class="accordion">
+              <div class="acc-header" onclick="toggleAcc(this)"><span>CPU Prices</span><span class="acc-chev">▾</span></div>
+              <div class="acc-body"><div class="acc-inner">
+                <table class="ptbl">
+                  <thead><tr><th>CPU</th><th>Cores</th><th>Price</th><th>7d Trend</th><th>Stock</th><th>Retailer</th></tr></thead>
+                  <tbody id="cpu-price-body"></tbody>
+                </table>
+              </div></div>
+            </div>
+
+            <!-- RAM Prices accordion -->
+            <div class="accordion">
+              <div class="acc-header" onclick="toggleAcc(this)"><span>RAM Prices</span><span class="acc-chev">▾</span></div>
+              <div class="acc-body"><div class="acc-inner">
+                <table class="ptbl">
+                  <thead><tr><th>Kit</th><th>Speed</th><th>Price</th><th>7d Trend</th><th>Stock</th><th>Retailer</th></tr></thead>
+                  <tbody id="ram-price-body"></tbody>
+                </table>
+              </div></div>
+            </div>
+
+            <!-- SSD Prices accordion -->
+            <div class="accordion">
+              <div class="acc-header" onclick="toggleAcc(this)"><span>SSD Prices</span><span class="acc-chev">▾</span></div>
+              <div class="acc-body"><div class="acc-inner">
+                <table class="ptbl">
+                  <thead><tr><th>SSD</th><th>Interface</th><th>Price</th><th>7d Trend</th><th>Stock</th><th>Retailer</th></tr></thead>
+                  <tbody id="ssd-price-body"></tbody>
+                </table>
+              </div></div>
+            </div>
+
+            <div style="font-size:.52rem;color:var(--dim);margin-top:8px;line-height:1.7">
+              ⚠ Prices are manually curated estimates. Actual prices vary by retailer, date and availability.
+              Connect to Amazon PA API / Flipkart / JD.com for live data.
+              <span style="color:var(--muted)">Phase 1: weekly manual · Phase 2: Amazon API · Phase 3: live scraping</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB: COST/PERF ===== -->
+      <div class="tab-panel" id="tab-costperf">
+        <div class="panel" style="margin-bottom:14px">
+          <div class="ph" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div class="phl"><div class="pdot" style="background:var(--c3)"></div><span class="ptitle">Cost / Performance</span></div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span id="costperf-model-lbl" style="font-size:.58rem;color:var(--muted)">Model: Llama 70B Q4</span>
+              <div class="price-badge" id="costperf-region-badge">🇺🇸 USD</div>
+            </div>
+          </div>
+          <div class="pb">
+            <div style="font-size:.6rem;color:var(--muted);margin-bottom:12px;line-height:1.6">
+              Token throughput per $1,000 USD spent. Scores are estimated from bandwidth-bound inference model.
+              <span style="color:var(--dim)"> · Consumer GPUs ranked by value · Data center by raw throughput</span>
+            </div>
+
+            <!-- Consumer GPUs -->
+            <div class="sec-lbl">Consumer GPUs</div>
+            <div class="costgrid" id="costgrid-consumer"></div>
+
+            <!-- Data Center GPUs -->
+            <div class="sec-lbl">Data Center / Professional</div>
+            <div class="costgrid" id="costgrid-datacenter"></div>
+
+            <!-- Full ranked table -->
+            <div class="accordion" style="margin-top:4px">
+              <div class="acc-header open" onclick="toggleAcc(this)"><span>Full Ranked Table — All GPUs</span><span class="acc-chev" style="transform:rotate(180deg)">▾</span></div>
+              <div class="acc-body open"><div class="acc-inner">
+                <table class="ptbl" id="costperf-table">
+                  <thead><tr><th>#</th><th>GPU</th><th>VRAM</th><th>BW</th><th>Est. TPS</th><th>Price (USD)</th><th>tok/s per $1K</th><th>Cloud $/hr</th></tr></thead>
+                  <tbody id="costperf-body"></tbody>
+                </table>
+              </div></div>
+            </div>
+
+            <!-- Cloud vs Local -->
+            <div class="accordion" style="margin-top:8px">
+              <div class="acc-header" onclick="toggleAcc(this)"><span>Cloud vs Local Economics</span><span class="acc-chev">▾</span></div>
+              <div class="acc-body"><div class="acc-inner" id="cloud-economics-body">
+                <div style="color:var(--muted);font-size:.6rem">Switch to Cost/Perf tab to load data.</div>
+              </div></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end tab-panels -->
+  </div><!-- end app-main -->
+</div><!-- end page-app -->
+
+</div><!-- end app -->
+
+<script>
+// =====================================================
+// DATA
+// =====================================================
+const GPU_DB = {
+  // ── NVIDIA Blackwell (RTX 50)
+  rtx5090:{vram:32,bw:1792,cuda:24576,brand:'NVIDIA',gen:'Blackwell',tdp:600,cloud:0,prices:{US:1999,IN:185000,CN:14800,EU:1999,ROW:2200}},
+  rtx5080:{vram:16,bw:960,cuda:10752,brand:'NVIDIA',gen:'Blackwell',tdp:360,cloud:0,prices:{US:999,IN:95000,CN:7400,EU:999,ROW:1100}},
+  rtx5070ti:{vram:16,bw:896,cuda:8960,brand:'NVIDIA',gen:'Blackwell',tdp:300,cloud:0,prices:{US:749,IN:70000,CN:5500,EU:799,ROW:820}},
+  rtx5070:{vram:12,bw:672,cuda:6144,brand:'NVIDIA',gen:'Blackwell',tdp:250,cloud:0,prices:{US:549,IN:51000,CN:4000,EU:589,ROW:610}},
+  rtx5060ti:{vram:16,bw:576,cuda:4608,brand:'NVIDIA',gen:'Blackwell',tdp:180,cloud:0,prices:{US:429,IN:40000,CN:3100,EU:459,ROW:480}},
+  // ── NVIDIA Ada Lovelace (RTX 40)
+  rtx4090:{vram:24,bw:1008,cuda:16384,brand:'NVIDIA',gen:'Ada Lovelace',tdp:450,cloud:2.5,prices:{US:1599,IN:160000,CN:12000,EU:1749,ROW:1800}},
+  rtx4080s:{vram:16,bw:736,cuda:10240,brand:'NVIDIA',gen:'Ada Lovelace',tdp:320,cloud:1.2,prices:{US:999,IN:95000,CN:7400,EU:1099,ROW:1100}},
+  rtx4080:{vram:16,bw:716,cuda:9728,brand:'NVIDIA',gen:'Ada Lovelace',tdp:320,cloud:1.1,prices:{US:850,IN:80000,CN:6200,EU:929,ROW:950}},
+  rtx4070ti:{vram:16,bw:672,cuda:8448,brand:'NVIDIA',gen:'Ada Lovelace',tdp:285,cloud:0.9,prices:{US:799,IN:75000,CN:5800,EU:849,ROW:880}},
+  rtx4070tis:{vram:16,bw:672,cuda:8448,brand:'NVIDIA',gen:'Ada Lovelace',tdp:285,cloud:0,prices:{US:799,IN:74000,CN:5700,EU:849,ROW:870}},
+  rtx4070s:{vram:12,bw:504,cuda:7168,brand:'NVIDIA',gen:'Ada Lovelace',tdp:220,cloud:0,prices:{US:599,IN:56000,CN:4400,EU:649,ROW:660}},
+  rtx4070:{vram:12,bw:504,cuda:5888,brand:'NVIDIA',gen:'Ada Lovelace',tdp:200,cloud:0,prices:{US:549,IN:51000,CN:3900,EU:589,ROW:610}},
+  rtx4060ti:{vram:16,bw:288,cuda:4352,brand:'NVIDIA',gen:'Ada Lovelace',tdp:165,cloud:0,prices:{US:449,IN:42000,CN:3300,EU:479,ROW:499}},
+  rtx4060:{vram:8,bw:272,cuda:3072,brand:'NVIDIA',gen:'Ada Lovelace',tdp:115,cloud:0,prices:{US:299,IN:27500,CN:2100,EU:329,ROW:330}},
+  // ── NVIDIA Ampere (RTX 30)
+  rtx3090ti:{vram:24,bw:1008,cuda:10752,brand:'NVIDIA',gen:'Ampere',tdp:450,cloud:0,prices:{US:750,IN:70000,CN:5200,EU:800,ROW:820}},
+  rtx3090:{vram:24,bw:936,cuda:10496,brand:'NVIDIA',gen:'Ampere',tdp:350,cloud:1.0,prices:{US:700,IN:65000,CN:4800,EU:750,ROW:780}},
+  rtx3080ti:{vram:12,bw:912,cuda:10240,brand:'NVIDIA',gen:'Ampere',tdp:350,cloud:0,prices:{US:500,IN:48000,CN:3600,EU:550,ROW:560}},
+  rtx3080:{vram:10,bw:760,cuda:8704,brand:'NVIDIA',gen:'Ampere',tdp:320,cloud:0,prices:{US:400,IN:37000,CN:2800,EU:430,ROW:450}},
+  rtx3070ti:{vram:8,bw:608,cuda:6144,brand:'NVIDIA',gen:'Ampere',tdp:290,cloud:0,prices:{US:320,IN:29000,CN:2200,EU:349,ROW:360}},
+  rtx3070:{vram:8,bw:448,cuda:5888,brand:'NVIDIA',gen:'Ampere',tdp:220,cloud:0,prices:{US:280,IN:26000,CN:1950,EU:310,ROW:320}},
+  rtx3060ti:{vram:8,bw:448,cuda:4864,brand:'NVIDIA',gen:'Ampere',tdp:200,cloud:0,prices:{US:250,IN:23000,CN:1750,EU:279,ROW:290}},
+  rtx3060:{vram:12,bw:360,cuda:3584,brand:'NVIDIA',gen:'Ampere',tdp:170,cloud:0,prices:{US:220,IN:20000,CN:1500,EU:249,ROW:260}},
+  // ── NVIDIA Data Center
+  'h100-sxm':{vram:80,bw:3350,cuda:16896,brand:'NVIDIA',gen:'Hopper',tdp:700,cloud:3.5,prices:{US:30000,IN:2800000,CN:220000,EU:32000,ROW:33000}},
+  'h100-pcie':{vram:80,bw:2000,cuda:16896,brand:'NVIDIA',gen:'Hopper',tdp:350,cloud:2.5,prices:{US:25000,IN:2300000,CN:180000,EU:27000,ROW:28000}},
+  'h200-sxm':{vram:141,bw:4800,cuda:16896,brand:'NVIDIA',gen:'Hopper H200',tdp:700,cloud:5.5,prices:{US:40000,IN:3700000,CN:290000,EU:43000,ROW:45000}},
+  'a100-80':{vram:80,bw:2000,cuda:6912,brand:'NVIDIA',gen:'Ampere DC',tdp:400,cloud:2.0,prices:{US:10000,IN:920000,CN:72000,EU:11000,ROW:11500}},
+  'a100-40':{vram:40,bw:1555,cuda:6912,brand:'NVIDIA',gen:'Ampere DC',tdp:300,cloud:1.5,prices:{US:6000,IN:550000,CN:43000,EU:6500,ROW:6800}},
+  'l40s':{vram:48,bw:864,cuda:18176,brand:'NVIDIA',gen:'Ada DC',tdp:350,cloud:1.8,prices:{US:8000,IN:740000,CN:58000,EU:8600,ROW:9000}},
+  'l40':{vram:48,bw:864,cuda:18176,brand:'NVIDIA',gen:'Ada DC',tdp:300,cloud:1.4,prices:{US:7000,IN:645000,CN:50000,EU:7500,ROW:7800}},
+  'a40':{vram:48,bw:696,cuda:10752,brand:'NVIDIA',gen:'Ampere Pro',tdp:300,cloud:1.2,prices:{US:4500,IN:415000,CN:32000,EU:4900,ROW:5100}},
+  'a10':{vram:24,bw:600,cuda:9216,brand:'NVIDIA',gen:'Ampere Pro',tdp:150,cloud:0.8,prices:{US:2500,IN:230000,CN:18000,EU:2700,ROW:2850}},
+  'rtx4000ada':{vram:20,bw:432,cuda:6144,brand:'NVIDIA',gen:'Ada Pro',tdp:130,cloud:0,prices:{US:1250,IN:115000,CN:9000,EU:1350,ROW:1400}},
+  // ── AMD Radeon RX 9000 (RDNA4)
+  rx9070xt:{vram:16,bw:718,cuda:4096,brand:'AMD',gen:'RDNA4',tdp:304,cloud:0,prices:{US:599,IN:55000,CN:4300,EU:649,ROW:669}},
+  rx9070:{vram:16,bw:640,cuda:3584,brand:'AMD',gen:'RDNA4',tdp:220,cloud:0,prices:{US:499,IN:46000,CN:3600,EU:539,ROW:559}},
+  // ── AMD Radeon RX 7000 (RDNA3)
+  rx7900xtx:{vram:24,bw:960,cuda:6144,brand:'AMD',gen:'RDNA3',tdp:355,cloud:0,prices:{US:749,IN:70000,CN:5400,EU:799,ROW:820}},
+  rx7900xt:{vram:20,bw:800,cuda:5376,brand:'AMD',gen:'RDNA3',tdp:315,cloud:0,prices:{US:549,IN:51000,CN:3900,EU:589,ROW:610}},
+  rx7800xt:{vram:16,bw:624,cuda:3840,brand:'AMD',gen:'RDNA3',tdp:263,cloud:0,prices:{US:419,IN:39000,CN:3000,EU:449,ROW:469}},
+  rx7700xt:{vram:12,bw:432,cuda:3456,brand:'AMD',gen:'RDNA3',tdp:245,cloud:0,prices:{US:329,IN:30000,CN:2300,EU:349,ROW:365}},
+  rx7600xt:{vram:16,bw:288,cuda:2048,brand:'AMD',gen:'RDNA3',tdp:165,cloud:0,prices:{US:329,IN:30000,CN:2300,EU:349,ROW:365}},
+  rx7600:{vram:8,bw:288,cuda:2048,brand:'AMD',gen:'RDNA3',tdp:165,cloud:0,prices:{US:249,IN:23000,CN:1750,EU:269,ROW:280}},
+  // ── AMD Radeon RX 6000
+  rx6900xt:{vram:16,bw:512,cuda:5120,brand:'AMD',gen:'RDNA2',tdp:300,cloud:0,prices:{US:320,IN:29000,CN:2200,EU:349,ROW:360}},
+  rx6800xt:{vram:16,bw:512,cuda:4608,brand:'AMD',gen:'RDNA2',tdp:300,cloud:0,prices:{US:280,IN:26000,CN:1950,EU:310,ROW:320}},
+  // ── AMD Instinct
+  mi300x:{vram:192,bw:5300,cuda:76800,brand:'AMD',gen:'CDNA3',tdp:750,cloud:4.0,prices:{US:15000,IN:1400000,CN:110000,EU:16000,ROW:17000}},
+  mi250x:{vram:128,bw:3200,cuda:53760,brand:'AMD',gen:'CDNA2',tdp:560,cloud:2.5,prices:{US:8000,IN:740000,CN:58000,EU:8600,ROW:9000}},
+  mi210:{vram:64,bw:1600,cuda:26880,brand:'AMD',gen:'CDNA2',tdp:300,cloud:1.5,prices:{US:4000,IN:370000,CN:29000,EU:4300,ROW:4500}},
+  // ── Apple Silicon (unified memory)
+  'm4-ultra-gpu':{vram:192,bw:819,cuda:80,brand:'Apple',gen:'M4 Ultra',tdp:150,cloud:0,prices:{US:5499,IN:506000,CN:39600,EU:5899,ROW:6050}},
+  'm4-max-gpu':{vram:128,bw:546,cuda:40,brand:'Apple',gen:'M4 Max',tdp:92,cloud:0,prices:{US:2499,IN:230000,CN:18000,EU:2699,ROW:2750}},
+  'm3-ultra-gpu':{vram:192,bw:819,cuda:80,brand:'Apple',gen:'M3 Ultra',tdp:150,cloud:0,prices:{US:4999,IN:460000,CN:36000,EU:5399,ROW:5500}},
+  'm3-max-gpu':{vram:128,bw:546,cuda:40,brand:'Apple',gen:'M3 Max',tdp:92,cloud:0,prices:{US:2499,IN:230000,CN:18000,EU:2699,ROW:2750}},
+  'm3-pro-gpu':{vram:36,bw:150,cuda:18,brand:'Apple',gen:'M3 Pro',tdp:30,cloud:0,prices:{US:1599,IN:148000,CN:11500,EU:1749,ROW:1800}},
+  'm2-ultra-gpu':{vram:192,bw:800,cuda:76,brand:'Apple',gen:'M2 Ultra',tdp:130,cloud:0,prices:{US:3999,IN:368000,CN:28800,EU:4299,ROW:4400}},
+  igpu:{vram:0,bw:0,cuda:0,brand:'Integrated',gen:'iGPU',tdp:0,cloud:0,prices:{US:0,IN:0,CN:0,EU:0,ROW:0}},
+};
+
+const CPU_DB = {
+  // Intel Core Ultra 200 (Arrow Lake)
+  'i9-285k':{name:'Core Ultra 9 285K',brand:'Intel',cores:24,threads:24,freq:5.7,l3:36,cpuBw:102,tdp:125,prices:{US:589,IN:54000,CN:4200,EU:629,ROW:650}},
+  'i7-265k':{name:'Core Ultra 7 265K',brand:'Intel',cores:20,threads:20,freq:5.5,l3:30,cpuBw:96,tdp:125,prices:{US:394,IN:36000,CN:2800,EU:419,ROW:440}},
+  'i5-245k':{name:'Core Ultra 5 245K',brand:'Intel',cores:14,threads:14,freq:5.2,l3:24,cpuBw:89,tdp:125,prices:{US:309,IN:28000,CN:2200,EU:329,ROW:340}},
+  'i5-235k':{name:'Core Ultra 5 235K',brand:'Intel',cores:14,threads:14,freq:5.0,l3:24,cpuBw:86,tdp:125,prices:{US:279,IN:26000,CN:2000,EU:299,ROW:310}},
+  // Intel 14th Gen
+  'i9-14900k':{name:'Core i9-14900K',brand:'Intel',cores:24,threads:32,freq:6.0,l3:36,cpuBw:90,tdp:125,prices:{US:389,IN:36000,CN:2800,EU:419,ROW:430}},
+  'i9-14900ks':{name:'Core i9-14900KS',brand:'Intel',cores:24,threads:32,freq:6.2,l3:36,cpuBw:90,tdp:150,prices:{US:449,IN:42000,CN:3200,EU:479,ROW:499}},
+  'i9-14900':{name:'Core i9-14900',brand:'Intel',cores:24,threads:32,freq:5.8,l3:36,cpuBw:87,tdp:65,prices:{US:349,IN:32000,CN:2500,EU:379,ROW:389}},
+  'i7-14700k':{name:'Core i7-14700K',brand:'Intel',cores:20,threads:28,freq:5.6,l3:33,cpuBw:83,tdp:125,prices:{US:279,IN:26000,CN:2000,EU:299,ROW:310}},
+  'i7-14700':{name:'Core i7-14700',brand:'Intel',cores:20,threads:28,freq:5.4,l3:33,cpuBw:80,tdp:65,prices:{US:329,IN:30000,CN:2300,EU:349,ROW:360}},
+  'i5-14600k':{name:'Core i5-14600K',brand:'Intel',cores:14,threads:20,freq:5.3,l3:24,cpuBw:77,tdp:125,prices:{US:249,IN:23000,CN:1800,EU:269,ROW:280}},
+  // Intel 13th Gen
+  'i9-13900k':{name:'Core i9-13900K',brand:'Intel',cores:24,threads:32,freq:5.8,l3:36,cpuBw:83,tdp:125,prices:{US:319,IN:30000,CN:2300,EU:349,ROW:360}},
+  'i9-13900ks':{name:'Core i9-13900KS',brand:'Intel',cores:24,threads:32,freq:6.0,l3:36,cpuBw:83,tdp:150,prices:{US:389,IN:36000,CN:2800,EU:419,ROW:430}},
+  'i7-13700k':{name:'Core i7-13700K',brand:'Intel',cores:16,threads:24,freq:5.4,l3:30,cpuBw:77,tdp:125,prices:{US:279,IN:26000,CN:2000,EU:299,ROW:310}},
+  'i5-13600k':{name:'Core i5-13600K',brand:'Intel',cores:14,threads:20,freq:5.1,l3:24,cpuBw:70,tdp:125,prices:{US:229,IN:21000,CN:1600,EU:249,ROW:260}},
+  // Intel Xeon W
+  'xeon-w9-3595x':{name:'Xeon W9-3595X',brand:'Intel',cores:60,threads:120,freq:4.0,l3:75,cpuBw:300,tdp:350,prices:{US:5999,IN:552000,CN:43000,EU:6499,ROW:6600}},
+  'xeon-w7-3465x':{name:'Xeon W7-3465X',brand:'Intel',cores:28,threads:56,freq:4.8,l3:75,cpuBw:300,tdp:300,prices:{US:2999,IN:276000,CN:21600,EU:3299,ROW:3400}},
+  'xeon-w5-3435x':{name:'Xeon W5-3435X',brand:'Intel',cores:16,threads:32,freq:4.7,l3:45,cpuBw:270,tdp:270,prices:{US:1499,IN:138000,CN:10800,EU:1649,ROW:1700}},
+  // AMD Ryzen 9000 (Zen 5)
+  'r9-9950x':{name:'Ryzen 9 9950X',brand:'AMD',cores:16,threads:32,freq:5.7,l3:64,cpuBw:102,tdp:170,prices:{US:649,IN:60000,CN:4600,EU:699,ROW:720}},
+  'r9-9900x':{name:'Ryzen 9 9900X',brand:'AMD',cores:12,threads:24,freq:5.6,l3:64,cpuBw:96,tdp:120,prices:{US:449,IN:42000,CN:3200,EU:479,ROW:499}},
+  'r7-9700x':{name:'Ryzen 7 9700X',brand:'AMD',cores:8,threads:16,freq:5.5,l3:32,cpuBw:83,tdp:65,prices:{US:329,IN:30000,CN:2300,EU:349,ROW:360}},
+  'r5-9600x':{name:'Ryzen 5 9600X',brand:'AMD',cores:6,threads:12,freq:5.4,l3:32,cpuBw:77,tdp:65,prices:{US:249,IN:23000,CN:1800,EU:269,ROW:280}},
+  // AMD Ryzen 7000 (Zen 4)
+  'r9-7950x3d':{name:'Ryzen 9 7950X3D',brand:'AMD',cores:16,threads:32,freq:5.7,l3:128,cpuBw:83,tdp:120,prices:{US:599,IN:55000,CN:4200,EU:649,ROW:670}},
+  'r9-7900x3d':{name:'Ryzen 9 7900X3D',brand:'AMD',cores:12,threads:24,freq:5.6,l3:128,cpuBw:83,tdp:120,prices:{US:449,IN:42000,CN:3200,EU:479,ROW:499}},
+  'r9-7950x':{name:'Ryzen 9 7950X',brand:'AMD',cores:16,threads:32,freq:5.7,l3:64,cpuBw:83,tdp:170,prices:{US:449,IN:42000,CN:3200,EU:479,ROW:499}},
+  'r9-7900x':{name:'Ryzen 9 7900X',brand:'AMD',cores:12,threads:24,freq:5.6,l3:64,cpuBw:83,tdp:170,prices:{US:349,IN:32000,CN:2500,EU:379,ROW:389}},
+  'r7-7800x3d':{name:'Ryzen 7 7800X3D',brand:'AMD',cores:8,threads:16,freq:5.0,l3:96,cpuBw:77,tdp:120,prices:{US:329,IN:30000,CN:2300,EU:349,ROW:360}},
+  'r7-7700x':{name:'Ryzen 7 7700X',brand:'AMD',cores:8,threads:16,freq:5.4,l3:32,cpuBw:77,tdp:105,prices:{US:249,IN:23000,CN:1800,EU:269,ROW:280}},
+  'r5-7600x':{name:'Ryzen 5 7600X',brand:'AMD',cores:6,threads:12,freq:5.3,l3:32,cpuBw:70,tdp:105,prices:{US:189,IN:17500,CN:1350,EU:209,ROW:220}},
+  // AMD Threadripper PRO 7000
+  'tr-7995wx':{name:'Threadripper PRO 7995WX',brand:'AMD',cores:96,threads:192,freq:5.1,l3:384,cpuBw:500,tdp:350,prices:{US:8999,IN:828000,CN:64800,EU:9799,ROW:9900}},
+  'tr-7985wx':{name:'Threadripper PRO 7985WX',brand:'AMD',cores:64,threads:128,freq:5.1,l3:256,cpuBw:400,tdp:350,prices:{US:5599,IN:515000,CN:40200,EU:6099,ROW:6150}},
+  'tr-7970x':{name:'Threadripper 7970X',brand:'AMD',cores:32,threads:64,freq:5.3,l3:128,cpuBw:300,tdp:350,prices:{US:2499,IN:230000,CN:18000,EU:2699,ROW:2750}},
+  'tr-7960x':{name:'Threadripper 7960X',brand:'AMD',cores:24,threads:48,freq:5.3,l3:128,cpuBw:270,tdp:350,prices:{US:1399,IN:129000,CN:10000,EU:1499,ROW:1550}},
+  // AMD EPYC
+  'epyc-9654':{name:'EPYC 9654',brand:'AMD',cores:96,threads:192,freq:3.7,l3:384,cpuBw:300,tdp:360,prices:{US:11000,IN:1000000,CN:78000,EU:11800,ROW:12000}},
+  'epyc-9554':{name:'EPYC 9554',brand:'AMD',cores:64,threads:128,freq:3.75,l3:256,cpuBw:280,tdp:360,prices:{US:7999,IN:736000,CN:57500,EU:8599,ROW:8800}},
+  'epyc-9374f':{name:'EPYC 9374F',brand:'AMD',cores:32,threads:64,freq:4.3,l3:128,cpuBw:250,tdp:320,prices:{US:4599,IN:423000,CN:33100,EU:4999,ROW:5100}},
+  'epyc-9754':{name:'EPYC 9754 (Bergamo)',brand:'AMD',cores:128,threads:256,freq:3.1,l3:256,cpuBw:310,tdp:360,prices:{US:13999,IN:1288000,CN:100800,EU:15199,ROW:15400}},
+  // Apple M4
+  'm4-ultra':{name:'M4 Ultra',brand:'Apple',cores:32,threads:32,freq:4.4,l3:192,cpuBw:819,tdp:150,prices:{US:5499,IN:506000,CN:39600,EU:5899,ROW:6050}},
+  'm4-max':{name:'M4 Max',brand:'Apple',cores:16,threads:16,freq:4.4,l3:128,cpuBw:546,tdp:92,prices:{US:2499,IN:230000,CN:18000,EU:2699,ROW:2750}},
+  'm4-pro':{name:'M4 Pro',brand:'Apple',cores:14,threads:14,freq:4.4,l3:48,cpuBw:273,tdp:45,prices:{US:1999,IN:184000,CN:14400,EU:2199,ROW:2250}},
+  'm4':{name:'M4',brand:'Apple',cores:10,threads:10,freq:4.4,l3:32,cpuBw:120,tdp:20,prices:{US:1299,IN:120000,CN:9360,EU:1399,ROW:1450}},
+  // Apple M3
+  'm3-ultra':{name:'M3 Ultra',brand:'Apple',cores:24,threads:24,freq:4.05,l3:192,cpuBw:819,tdp:150,prices:{US:4999,IN:460000,CN:36000,EU:5399,ROW:5500}},
+  'm3-max':{name:'M3 Max',brand:'Apple',cores:16,threads:16,freq:4.05,l3:128,cpuBw:546,tdp:92,prices:{US:2499,IN:230000,CN:18000,EU:2699,ROW:2750}},
+  'm3-pro':{name:'M3 Pro',brand:'Apple',cores:12,threads:12,freq:4.05,l3:36,cpuBw:150,tdp:30,prices:{US:1599,IN:148000,CN:11500,EU:1749,ROW:1800}},
+  'm3':{name:'M3',brand:'Apple',cores:8,threads:8,freq:4.05,l3:24,cpuBw:100,tdp:20,prices:{US:1299,IN:120000,CN:9360,EU:1399,ROW:1450}},
+  // Apple M2
+  'm2-ultra':{name:'M2 Ultra',brand:'Apple',cores:24,threads:24,freq:3.68,l3:192,cpuBw:800,tdp:130,prices:{US:3999,IN:368000,CN:28800,EU:4299,ROW:4400}},
+  'm2-max':{name:'M2 Max',brand:'Apple',cores:12,threads:12,freq:3.68,l3:96,cpuBw:400,tdp:60,prices:{US:2499,IN:230000,CN:18000,EU:2699,ROW:2750}},
+  'm2-pro':{name:'M2 Pro',brand:'Apple',cores:12,threads:12,freq:3.68,l3:32,cpuBw:200,tdp:30,prices:{US:1999,IN:184000,CN:14400,EU:2199,ROW:2250}},
+};
+
+const RAM_DB_PRICES = [
+  {name:'DDR5-6400 128GB',speed:'DDR5-6400',prices:{US:180,IN:16500,CN:1280,EU:199,ROW:210},trend:'dn',stock:'yes'},
+  {name:'DDR5-6000 64GB', speed:'DDR5-6000',prices:{US:110,IN:10000,CN:780, EU:119,ROW:125},trend:'eq',stock:'yes'},
+  {name:'DDR5-5200 32GB', speed:'DDR5-5200',prices:{US:75, IN:6900, CN:540, EU:82, ROW:85 },trend:'dn',stock:'yes'},
+  {name:'DDR4-3600 64GB', speed:'DDR4-3600',prices:{US:85, IN:7800, CN:610, EU:92, ROW:95 },trend:'dn',stock:'yes'},
+  {name:'DDR4-3200 32GB', speed:'DDR4-3200',prices:{US:55, IN:5000, CN:390, EU:59, ROW:62 },trend:'dn',stock:'yes'},
+  {name:'DDR5 RDIMM 512GB',speed:'DDR5 ECC', prices:{US:1200,IN:110000,CN:8600,EU:1299,ROW:1350},trend:'eq',stock:'low'},
+];
+
+const SSD_DB_PRICES = [
+  {name:'PCIe 5.0 NVMe 2TB',iface:'PCIe 5.0',prices:{US:200,IN:18500,CN:1440,EU:219,ROW:230},trend:'dn',stock:'yes'},
+  {name:'Samsung 980 Pro 2TB',iface:'PCIe 4.0',prices:{US:120,IN:11000,CN:860, EU:129,ROW:135},trend:'dn',stock:'yes'},
+  {name:'WD SN850X 2TB',    iface:'PCIe 4.0',prices:{US:115,IN:10500,CN:820, EU:124,ROW:128},trend:'eq',stock:'yes'},
+  {name:'Samsung 970 Evo 2TB',iface:'PCIe 3.0',prices:{US:80, IN:7400, CN:580, EU:86, ROW:90 },trend:'dn',stock:'yes'},
+  {name:'SATA SSD 2TB',     iface:'SATA',    prices:{US:50, IN:4600, CN:360, EU:54, ROW:57 },trend:'eq',stock:'yes'},
+];
+
+const CURRENCY = {
+  US:{sym:'$',  name:'USD',mul:1},
+  IN:{sym:'₹',  name:'INR',mul:83.5},
+  CN:{sym:'¥',  name:'CNY',mul:1},    // already in CNY in DB
+  EU:{sym:'€',  name:'EUR',mul:1},    // already in EUR in DB
+  ROW:{sym:'$', name:'USD',mul:1},
+};
+
+const RETAILERS = {
+  US:{gpu:'Newegg / B&H',cpu:'Newegg / Amazon',ram:'Amazon',ssd:'Amazon'},
+  IN:{gpu:'Amazon.in / MDComp',cpu:'Amazon.in / Flipkart',ram:'Flipkart',ssd:'Amazon.in'},
+  CN:{gpu:'JD.com / Taobao',cpu:'JD.com',ram:'JD.com',ssd:'JD.com'},
+  EU:{gpu:'Amazon.de / Alternate',cpu:'Amazon.de / Mindfactory',ram:'Amazon.de',ssd:'Amazon.de'},
+  ROW:{gpu:'eBay International',cpu:'eBay',ram:'eBay',ssd:'eBay'},
+};
+
+const TRENDS = {up:'▲ up',dn:'▼ dn',eq:'— flat'};
+const TREND_CLS = {up:'price-trend-up',dn:'price-trend-dn',eq:'price-trend-eq'};
+
+const BENCH_REAL = [
+  {gpu:'RTX 4090',model:'Llama 3 70B Q4',tps:32},{gpu:'RTX 4090',model:'Llama 3 8B Q4',tps:115},
+  {gpu:'RTX 3090',model:'Llama 3 70B Q4',tps:27},{gpu:'M3 Ultra',model:'Llama 3 70B Q4',tps:38},
+  {gpu:'H100 SXM',model:'Llama 3 70B Q4',tps:210},{gpu:'A100 80GB',model:'Llama 3 70B Q4',tps:88},
+  {gpu:'RX 7900 XTX',model:'Llama 3 70B Q4',tps:28},
+];
+
+const PROMPTS=[
+  "The transformer architecture revolutionized natural language processing by introducing self-attention mechanisms. Each token attends to all other tokens in the sequence, weighting their relevance to compute a context-aware representation. Multi-head attention learns different relationship patterns simultaneously across subspaces. This parallelism is what allows transformers to be trained at massive scale on modern GPU clusters.",
+  "Large language models generate one token at a time during inference. The KV cache stores key-value pairs from previous steps to avoid redundant computation. Speculative decoding uses a small draft model to propose tokens that the main model verifies in parallel, boosting effective throughput significantly. Flash attention rewrites the memory access pattern to avoid materializing the full attention matrix.",
+  "Memory bandwidth is the primary bottleneck in LLM decode. A 70B model at Q4 quantization is roughly 35GB. With 1000 GB/s VRAM bandwidth you can decode about 28 tokens per second. This is why the H100 SXM with 3350 GB/s bandwidth dominates despite having fewer CUDA cores. Bandwidth efficiency matters more than compute for single-batch inference.",
+  "Quantization reduces weight precision from FP32 to lower bit-widths. Q4_K_M uses mixed 4-bit quantization with calibration-aware grouping. Well-quantized 4-bit models lose less than one point of perplexity versus FP16, making Q4_K_M the sweet spot for local deployment. GGUF format from llama.cpp is the dominant container for quantized local models.",
+  "NVMe SSD offloading lets you run models larger than VRAM plus RAM combined. llama.cpp mmap loads weights from disk on demand using memory-mapped files. Even fast PCIe 5.0 NVMe tops out at 14 GB/s, which limits inference to fractions of a token per second for large models. RAM disks at 30 GB/s are the next step before hitting true VRAM speeds.",
+  "Mixture-of-Experts architectures like DeepSeek R1 and Mixtral activate only a fraction of their parameters per token. A 671B MoE model only routes through about 37B active parameters per forward pass, making it competitive with dense 70B models in speed while having much larger total capacity. The routing gate is a learned lightweight network that selects experts per layer.",
+  "The KV cache stores past key and value tensors to avoid recomputing attention for already-generated tokens. Cache size grows linearly with context length and batch size. A 70B model with 4096 context and 32 batch uses roughly 8GB of KV cache on top of model weights. This is why long contexts and large batches pressure VRAM so aggressively during inference.",
+  "Speculative decoding accelerates inference without changing output quality. A small draft model generates 4-8 candidate tokens cheaply, then the large target model verifies them all in a single parallel pass. Accepted tokens are kept, rejected tokens are redrawn. At typical acceptance rates of 60-80%, effective throughput doubles or triples compared to standard autoregressive decode.",
+];
+
+const RAM_PRESET_DB={
+  'ddr5-8000-64':{gb:64,bw:128},'ddr5-7200-64':{gb:64,bw:115},
+  'ddr5-6800-128':{gb:128,bw:109},'ddr5-6400-128':{gb:128,bw:102},
+  'ddr5-6400-64':{gb:64,bw:102},'ddr5-6000-64':{gb:64,bw:96},
+  'ddr5-6000-32':{gb:32,bw:96},'ddr5-5600-64':{gb:64,bw:90},
+  'ddr5-5200-32':{gb:32,bw:83},'ddr5-4800-32':{gb:32,bw:77},
+  'ddr4-4000-32':{gb:32,bw:64},'ddr4-3600-128':{gb:128,bw:57},
+  'ddr4-3600-64':{gb:64,bw:57},'ddr4-3200-64':{gb:64,bw:51},
+  'ddr4-3200-32':{gb:32,bw:51},'ddr4-2666-16':{gb:16,bw:43},
+  'ddr4-2133-16':{gb:16,bw:34},'ddr3-1866-32':{gb:32,bw:30},
+  'ddr3-1600-16':{gb:16,bw:25},
+  'lpddr5x-8533-64':{gb:64,bw:68},'lpddr5x-7500-32':{gb:32,bw:60},
+  'lpddr5-6400-32':{gb:32,bw:51},
+  'ddr5-reg-1tb':{gb:1024,bw:400},'ddr5-reg-512':{gb:512,bw:300},
+  'ddr5-reg-256':{gb:256,bw:280},'ddr5-reg-128':{gb:128,bw:250},
+  'ddr4-reg-512':{gb:512,bw:170},'ddr4-reg-256':{gb:256,bw:150},
+};
+const SSD_PRESET_DB={
+  'g5-crucial':{bw:14.5},'g5-wd':{bw:14.0},'g5-samsung':{bw:14.8},'g5-seagate':{bw:10.0},
+  'g5':{bw:14.5},
+  '980pro':{bw:7.4},'980pro-old':{bw:7.0},'sn850x':{bw:7.3},'sn770':{bw:5.1},
+  'mp600pro':{bw:7.1},'sk-platinum':{bw:7.0},'firecuda530':{bw:7.3},'sabrent-rocket4':{bw:7.1},
+  '970evo':{bw:3.5},'sn750':{bw:3.4},'sx8200':{bw:3.5},'blue-sn570':{bw:3.5},
+  '870evo':{bw:0.56},'sata':{bw:0.55},'mx500':{bw:0.56},
+  'wd-red-pro':{bw:0.27},'hdd':{bw:0.15},'hdd-slow':{bw:0.10},
+  'ramdisk':{bw:30.0},
+};
+
+// =====================================================
+// STATE
+// =====================================================
+const S={
+  vram:24,vramBw:1008,gpuCount:1,
+  ram:64,ramBw:96,ssd:7.0,
+  params:70,layers:80,ctx:4096,bpw:4.5,batch:1,
+  cpuKey:'i9-14900k',gpuKey:'rtx4090',
+  country:'US',
+  sim:{running:false,iv:null},
+  currentTPS:0,
+};
+
+// =====================================================
+// MATH
+// =====================================================
+const mGB=(p,b)=>(p*1e9*b/8)/1e9;
+const alloc=(mG,vG,rG)=>{const vU=Math.min(mG,vG),rem=Math.max(0,mG-vU),rU=Math.min(rem,rG),sU=Math.max(0,rem-rU);return{vU,rU,sU};};
+const tpsCalc=(mG,vU,rU,sU,vBw,rBw,sBw)=>{const tot=vU+rU+sU;if(!tot)return 0;const t=(vU/tot)/(vBw||1)+(rU/tot)/(rBw||1)+(sU/tot)/(sBw||.001);return t>0?(1/t)/mG:0;};
+const kvGB=(p,l,ctx)=>{const h=Math.round(128*Math.sqrt(p));return(2*l*ctx*h*2)/1e9;};
+const gpuLayers=(p,l,vG,b)=>{const tot=mGB(p,b);return tot>0?Math.min(l,Math.round((vG/tot)*l)):0;};
+const effBWCalc=(vU,rU,sU,vBw,rBw,sBw)=>{const tot=vU+rU+sU;if(!tot)return 0;const t=(vU/tot)/(vBw||1)+(rU/tot)/(rBw||1)+(sU/tot)/(sBw||.001);return t>0?1/t:0;};
+
+// =====================================================
+// RENDER
+// =====================================================
+function render(){
+  const mG=mGB(S.params,S.bpw);
+  const totV=S.vram*S.gpuCount;
+  const effV=S.vramBw*S.gpuCount*(S.gpuCount>1?.85:1);
+  const{vU,rU,sU}=alloc(mG,totV,S.ram);
+  const tps=tpsCalc(mG,vU,rU,sU,effV,S.ramBw,S.ssd);
+  const kv=kvGB(S.params,S.layers,S.ctx);
+  const gpu=GPU_DB[S.gpuKey]||{};
+  const cpu=CPU_DB[S.cpuKey]||{};
+  const prefill=(()=>{const cb=gpu.cuda>0?Math.log2(gpu.cuda/1000+1)*3+1:1;return tps*Math.sqrt(S.batch)*cb;})();
+  const load=mG/S.ssd;
+  const batchTPS=tps*Math.min(S.batch,8)*.9;
+  const gl=gpuLayers(S.params,S.layers,totV,S.bpw);
+  const eB=effBWCalc(vU,rU,sU,effV,S.ramBw,S.ssd);
+  const gpuP=gpu.prices?gpu.prices[S.country]||0:0;
+  const tpsk=gpuP>0?(tps/(gpuP/1000)).toFixed(1):'—';
+  S.currentTPS=tps;
+
+  // stats
+  $('tps-stat',tps<1?tps.toFixed(2):Math.round(tps));
+  $('pre-stat',prefill<1?prefill.toFixed(1):Math.round(prefill));
+  $('msz-stat',mG.toFixed(1));
+  $('kv-stat',kv.toFixed(2));
+  $('load-stat',load>60?(load/60).toFixed(1)+'m':load.toFixed(1)+'s');
+
+  let neck,neckBw,neckCol;
+  if(sU>0){neck='NVMe SSD';neckBw=S.ssd.toFixed(1)+' GB/s';neckCol='var(--danger)'}
+  else if(rU>0){neck='System RAM';neckBw=S.ramBw+' GB/s';neckCol='var(--c3)'}
+  else{neck='VRAM';neckBw=effV.toFixed(0)+' GB/s';neckCol='var(--lab)'}
+  $('neck-stat',neck);$('neck-bw',neckBw);
+  document.getElementById('neck-stat').style.color=neckCol;
+
+  // bars
+  const vP=totV>0?Math.min(100,(vU/totV)*100):0;
+  const rP=S.ram>0?Math.min(100,(rU/S.ram)*100):0;
+  const sP=sU>0?Math.min(100,(sU/Math.max(sU,100))*100):0;
+  barSet('vram-bar',vP,vP>90?'var(--danger)':vP>70?'var(--c3)':'var(--sim)');
+  barSet('ram-bar',rP,rP>90?'var(--danger)':rP>70?'var(--c3)':'var(--c)');
+  barSet('ssd-bar',sP,'var(--lab)');
+  $('vram-lbl',`${vU.toFixed(1)}/${totV}GB`);
+  $('ram-lbl',`${rU.toFixed(1)}/${S.ram}GB`);
+  $('ssd-lbl',sU>0?sU.toFixed(1)+'GB':'0GB');
+
+  const avail=Math.max(0,totV-vU);
+  const kvP=avail>0?Math.min(100,(kv/avail)*100):kv>0?100:0;
+  $('kv-fill-lbl',kvP.toFixed(0)+'%');
+  renderKV(kvP);
+
+  $('ebw-stat',eB.toFixed(1)+' GB/s');
+  $('btps-stat',Math.round(batchTPS)+' t/s');
+  $('glay-stat',gl+'/'+S.layers);
+  $('tpsk-stat',tpsk);
+
+  // alerts
+  let al='';
+  if(sU>0)al+=alrt('ad','⚠',`SSD offload: ${sU.toFixed(1)}GB on disk → ${tps.toFixed(2)} tok/s. Add RAM/VRAM.`);
+  else if(rU>0)al+=alrt('aw','⚡',`RAM offload: ${rU.toFixed(1)}GB. Limited by ${S.ramBw}GB/s.`);
+  else if(kvP>80)al+=alrt('aw','📦',`KV cache: ${kvP.toFixed(0)}% of remaining VRAM. Risk OOM.`);
+  else al+=alrt('ao','✓',`Optimal: model fits in VRAM. ~${Math.round(tps)} tok/s`);
+  if(S.gpuCount>1)al+=alrt('ai','⬡',`${S.gpuCount}× GPU tensor parallel: ${totV}GB VRAM total`);
+  document.getElementById('alert-zone').innerHTML=al;
+
+  S.gpuCount>1?$('mgpu-note',`${S.gpuCount}× → ${totV}GB VRAM, ~${effV.toFixed(0)}GB/s BW`):$('mgpu-note','Add GPUs to scale VRAM + bandwidth');
+
+  // sidebar updates
+  renderSBCPU(cpu);
+  renderSBGPU(gpu);
+  renderSBPower(tps,gpu,cpu);
+  renderSBBench();
+  updateShareURL();
+  renderPrices();
+}
+
+function renderKV(pct){
+  const el=document.getElementById('kvvis');if(!el)return;
+  const s=40;el.innerHTML='';
+  for(let i=0;i<s;i++){const d=document.createElement('div');d.className='kvseg';
+    const th=(i/s)*100;
+    d.style.background=th<pct*.6?'rgba(255,214,10,0.4)':th<pct?'rgba(255,64,64,0.55)':'rgba(0,229,255,0.1)';
+    el.appendChild(d);}
+}
+
+// =====================================================
+// SIDEBAR RENDERS
+// =====================================================
+function renderSBCPU(cpu){
+  const el=document.getElementById('sb-cpu-content');if(!el||!cpu.name)return;
+  const bc=cpu.brand==='Intel'?'var(--simc)':cpu.brand==='AMD'?'var(--sim)':'var(--lab)';
+  const p=cpu.prices?cpu.prices[S.country]||0:0;
+  const cur=CURRENCY[S.country];
+  el.innerHTML=`
+    <div style="font-size:.6rem;line-height:1.9">
+      <div style="color:${bc};font-weight:700;margin-bottom:6px">${cpu.name}</div>
+      ${row('Cores',cpu.cores+'c / '+cpu.threads+'t')}
+      ${row('Boost',cpu.freq+' GHz')}
+      ${row('L3 Cache',cpu.l3+' MB')}
+      ${row('Mem BW',cpu.cpuBw+' GB/s')}
+      ${row('TDP',cpu.tdp+'W')}
+      ${row('Price',p>0?cur.sym+p.toLocaleString()+' '+cur.name:'—')}
+    </div>
+    <div style="font-size:.54rem;color:var(--muted);margin-top:8px;line-height:1.6">
+      ${cpu.brand==='Intel'?'PCIe 5.0 · DDR5 · Arrow Lake / Raptor Lake':cpu.brand==='AMD'?'PCIe 5.0 · DDR5 · Zen 4/5 · AM5':'Unified Memory · Neural Engine · Metal'}
+    </div>`;
+}
+
+function renderSBGPU(gpu){
+  const el=document.getElementById('sb-gpu-content');if(!el||!gpu.brand)return;
+  const bc=gpu.brand==='NVIDIA'?'var(--c)':gpu.brand==='AMD'?'var(--sim)':'var(--lab)';
+  const coreLabel=gpu.brand==='NVIDIA'?'CUDA Cores':gpu.brand==='AMD'?'Shader SP':'GPU Cores';
+  const p=gpu.prices?gpu.prices[S.country]||0:0;
+  const cur=CURRENCY[S.country];
+  const mG=mGB(S.params,S.bpw);
+  const{vU}=alloc(mG,S.vram*S.gpuCount,S.ram);
+  const util=Math.min(1,vU/Math.max(S.vram,.1));
+  const af=.25+util*.65;
+  const blocks=Math.min((gpu.cuda||0),256);
+  const cols=Math.max(8,Math.ceil(Math.sqrt(blocks)));
+  let coreHTML='';
+  if(blocks>0){
+    coreHTML=`<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:1px;margin:8px 0;max-height:80px;overflow:hidden">`;
+    for(let i=0;i<blocks;i++){
+      const r=Math.random();
+      const bg=r<af*.7?bc:r<af?bc.replace(')',',0.4)').replace('var(','rgba('):'rgba(255,255,255,0.06)';
+      coreHTML+=`<div style="height:4px;border-radius:1px;background:${bg}"></div>`;
+    }
+    coreHTML+='</div>';
+  }
+  el.innerHTML=`
+    <div style="font-size:.6rem;line-height:1.9">
+      <div style="color:${bc};font-weight:700;margin-bottom:4px">${S.gpuKey.replace(/-/g,' ').toUpperCase()}</div>
+      ${row(coreLabel,(gpu.cuda||0).toLocaleString())}
+      ${row('VRAM',gpu.vram+'GB')}
+      ${row('Memory BW',gpu.bw+' GB/s')}
+      ${row('Architecture',gpu.gen)}
+      ${row('TDP',gpu.tdp+'W')}
+      ${row('Price',p>0?cur.sym+p.toLocaleString()+' '+cur.name:'—')}
+    </div>
+    ${coreHTML}
+    <div style="font-size:.53rem;color:var(--muted);margin-top:4px">${(af*100).toFixed(0)}% util · ${gpu.brand==='NVIDIA'?'CUDA / TensorRT':gpu.brand==='AMD'?'ROCm / HIP':'Metal / MLX'}</div>`;
+}
+
+function renderSBPower(tps,gpu,cpu){
+  const el=document.getElementById('sb-power-content');if(!el)return;
+  const gW=gpu.tdp||0,cW=cpu.tdp||95,sys=80,tot=gW+cW+sys;
+  const monthly=((tot/1000)*24*30*.12).toFixed(0);
+  const tpw=tot>0?(tps/tot).toFixed(2):0;
+  el.innerHTML=`
+    <div style="font-size:.6rem;line-height:2">
+      ${pwRow('GPU TDP',gW,750,'var(--sim)')}
+      ${pwRow('CPU TDP',cW,400,'var(--simc)')}
+      ${pwRow('System',sys,200,'var(--muted)')}
+      ${pwRow('Total',tot,1000,'var(--c3)')}
+    </div>
+    <div style="font-size:.57rem;color:var(--muted);margin-top:8px;line-height:1.7">
+      Tok/s per Watt: <b style="color:var(--lab)">${tpw}</b><br>
+      Monthly @ $0.12/kWh: <b style="color:var(--c3)">$${monthly}/mo</b><br>
+      Rec. PSU: <b style="color:var(--text)">${Math.ceil((tot*1.3)/100)*100}W</b>
+    </div>`;
+}
+
+function pwRow(lbl,w,max,col){
+  const pct=Math.min(100,(w/max)*100);
+  return `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+    <span style="width:52px;color:var(--muted);font-size:.55rem">${lbl}</span>
+    <div style="flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden">
+      <div style="width:${pct}%;height:100%;background:${col};border-radius:2px"></div>
+    </div>
+    <span style="font-size:.6rem;font-weight:700;color:${col};min-width:36px;text-align:right">${w}W</span>
+  </div>`;
+}
+
+function renderSBBench(){
+  const el=document.getElementById('sb-bench-list');if(!el)return;
+  el.innerHTML=BENCH_REAL.map(b=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:.57rem">
+      <div><div style="color:var(--text);font-weight:700">${b.gpu}</div><div style="color:var(--muted);font-size:.52rem">${b.model}</div></div>
+      <span style="color:var(--c);font-weight:700">${b.tps} t/s</span>
+    </div>`).join('');
+}
+
+// =====================================================
+// PRICES TAB
+// =====================================================
+function renderPrices(){
+  const c=S.country;
+  const cur=CURRENCY[c];
+  const ret=RETAILERS[c];
+  const regionNames={US:'🇺🇸 United States · USD',IN:'🇮🇳 India · INR',CN:'🇨🇳 China · CNY',EU:'🇪🇺 Europe · EUR',ROW:'🌍 Rest of World · USD'};
+  $('region-badge',regionNames[c]);
+
+  // GPU prices
+  const gpuKeys=['rtx5090','rtx5080','rtx4090','rtx4080s','rtx4070ti','rtx4070s','rtx4060ti','rtx4060','rtx3090','rx7900xtx','rx7900xt','rx7800xt','m3-ultra-gpu','m3-max-gpu','h100-sxm'];
+  const prices=gpuKeys.map(k=>{const g=GPU_DB[k];return{k,g,p:g.prices?g.prices[c]||0:0};}).filter(x=>x.p>0);
+  const minP=Math.min(...prices.map(x=>x.p));
+  document.getElementById('gpu-price-body').innerHTML=prices.map(({k,g,p})=>`<tr>
+    <td style="color:${g.brand==='NVIDIA'?'var(--c)':g.brand==='AMD'?'var(--sim)':'var(--lab)'};font-weight:700">${k.replace(/-/g,' ').toUpperCase()}</td>
+    <td style="color:var(--muted)">${g.vram}GB</td>
+    <td class="price-val ${p===minP?'price-best':''}">${cur.sym}${p.toLocaleString()}</td>
+    <td class="price-trend-dn">▼ dn</td>
+    <td class="stock-yes">✓ In Stock</td>
+    <td style="color:var(--muted);font-size:.55rem">${ret.gpu}</td>
+  </tr>`).join('');
+
+  // CPU prices
+  const cpuKeys=['i9-285k','i9-14900k','r9-9950x','r9-7950x3d','r9-7950x','r7-7700x','m3-ultra','m3-max'];
+  const cpuPrices=cpuKeys.map(k=>{const cp=CPU_DB[k];return{k,cp,p:cp.prices?cp.prices[c]||0:0};}).filter(x=>x.p>0);
+  const minCP=Math.min(...cpuPrices.map(x=>x.p));
+  document.getElementById('cpu-price-body').innerHTML=cpuPrices.map(({k,cp,p})=>`<tr>
+    <td style="color:${cp.brand==='Intel'?'var(--simc)':cp.brand==='AMD'?'var(--sim)':'var(--lab)'};font-weight:700">${cp.name}</td>
+    <td style="color:var(--muted)">${cp.cores}c/${cp.threads}t</td>
+    <td class="price-val ${p===minCP?'price-best':''}">${cur.sym}${p.toLocaleString()}</td>
+    <td class="price-trend-dn">▼ dn</td>
+    <td class="stock-yes">✓ In Stock</td>
+    <td style="color:var(--muted);font-size:.55rem">${ret.cpu}</td>
+  </tr>`).join('');
+
+  // RAM prices
+  document.getElementById('ram-price-body').innerHTML=RAM_DB_PRICES.map(r=>`<tr>
+    <td style="color:var(--text)">${r.name}</td>
+    <td style="color:var(--muted)">${r.speed}</td>
+    <td class="price-val">${cur.sym}${(r.prices[c]||0).toLocaleString()}</td>
+    <td class="${TREND_CLS[r.trend]}">${TRENDS[r.trend]}</td>
+    <td class="stock-${r.stock}">${r.stock==='yes'?'✓ In Stock':r.stock==='low'?'⚠ Low Stock':'✗ OOS'}</td>
+    <td style="color:var(--muted);font-size:.55rem">${ret.ram}</td>
+  </tr>`).join('');
+
+  // SSD prices
+  document.getElementById('ssd-price-body').innerHTML=SSD_DB_PRICES.map(s=>`<tr>
+    <td style="color:var(--text)">${s.name}</td>
+    <td style="color:var(--muted)">${s.iface}</td>
+    <td class="price-val">${cur.sym}${(s.prices[c]||0).toLocaleString()}</td>
+    <td class="${TREND_CLS[s.trend]}">${TRENDS[s.trend]}</td>
+    <td class="stock-${s.stock}">${s.stock==='yes'?'✓ In Stock':'⚠ Low'}</td>
+    <td style="color:var(--muted);font-size:.55rem">${ret.ssd}</td>
+  </tr>`).join('');
+}
+
+// =====================================================
+// COMPARE TAB
+// =====================================================
+const CMP={A:{vram:24,vramBw:1008,ram:64,ramBw:96,ssd:7,params:70,bpw:4.5,gpuKey:'rtx4090'},B:{vram:24,vramBw:936,ram:32,ramBw:51,ssd:7,params:70,bpw:4.5,gpuKey:'rtx3090'}};
+
+function buildCmpPanel(id){
+  const c=CMP[id],col=id==='A'?'var(--c)':'var(--sim)',r=id==='A'?'r0':'r1';
+  return `<div class="panel">
+    <div class="ph"><div class="phl"><div class="pdot" style="background:${col}"></div><span class="ptitle">Build ${id}</span></div></div>
+    <div class="pb">
+      <div class="sw"><div class="sl-lbl">GPU</div>
+        <select onchange="updateCMP('${id}','gpuKey',this.value)" style="width:100%;background:var(--s3);border:1px solid var(--border2);color:var(--text);font-family:'DM Mono',monospace;font-size:.6rem;padding:7px 24px 7px 8px;appearance:none;border-radius:2px;outline:none">
+          ${Object.keys(GPU_DB).filter(k=>k!=='igpu').map(k=>`<option value="${k}" ${k===c.gpuKey?'selected':''}>${k.replace(/-/g,' ').toUpperCase()} — ${GPU_DB[k].vram}GB / ${GPU_DB[k].bw}GB/s</option>`).join('')}
+        </select><div class="sa">▾</div>
+      </div>
+      <div class="sg"><div class="st"><span class="sn">VRAM</span><span class="sv" id="cv${id}-vram" style="color:${col}">${c.vram}GB</span></div><input type="range" class="${r}" min="0" max="192" step="4" value="${c.vram}" oninput="CMP['${id}'].vram=+this.value;document.getElementById('cv${id}-vram').textContent=this.value+'GB';renderCMP()"></div>
+      <div class="sg"><div class="st"><span class="sn">BW</span><span class="sv" id="cv${id}-bw" style="color:${col}">${c.vramBw}GB/s</span></div><input type="range" class="${r}" min="50" max="5300" step="50" value="${c.vramBw}" oninput="CMP['${id}'].vramBw=+this.value;document.getElementById('cv${id}-bw').textContent=this.value+'GB/s';renderCMP()"></div>
+      <div class="sg"><div class="st"><span class="sn">RAM</span><span class="sv" id="cv${id}-ram" style="color:${col}">${c.ram}GB</span></div><input type="range" class="${r}" min="8" max="256" step="8" value="${c.ram}" oninput="CMP['${id}'].ram=+this.value;document.getElementById('cv${id}-ram').textContent=this.value+'GB';renderCMP()"></div>
+    </div>
+  </div>`;
+}
+
+function updateCMP(id,key,val){
+  CMP[id][key]=isNaN(+val)?val:+val;
+  if(key==='gpuKey'){const g=GPU_DB[val]||{};CMP[id].vram=g.vram||24;CMP[id].vramBw=g.bw||500;}
+  renderCMP();
+}
+
+function renderCMP(){
+  const models=[{n:'Mistral 7B Q4',p:7,l:32,b:4.5},{n:'Llama 70B Q4',p:70,l:80,b:4.5},{n:'Llama 70B FP16',p:70,l:80,b:16},{n:'Llama 405B Q4',p:405,l:126,b:4.5}];
+  const tFor=(cfg,m)=>{const mG=mGB(m.p,m.b);const{vU,rU,sU}=alloc(mG,cfg.vram,cfg.ram);return tpsCalc(mG,vU,rU,sU,cfg.vramBw,cfg.ramBw||96,7);};
+  const maxT=models.reduce((mx,m)=>Math.max(mx,tFor(CMP.A,m),tFor(CMP.B,m)),.01);
+  const res=document.getElementById('cmp-results');if(!res)return;
+  res.innerHTML=`<div class="g2" style="margin-bottom:12px">
+    <div class="bk"><div class="bkl" style="color:var(--c)">Build A</div><div class="bkv" style="color:var(--c)">${CMP.A.gpuKey.replace(/-/g,' ').toUpperCase()}</div><div style="font-size:.52rem;color:var(--muted)">${CMP.A.vram}GB · ${CMP.A.vramBw}GB/s</div></div>
+    <div class="bk"><div class="bkl" style="color:var(--sim)">Build B</div><div class="bkv" style="color:var(--sim)">${CMP.B.gpuKey.replace(/-/g,' ').toUpperCase()}</div><div style="font-size:.52rem;color:var(--muted)">${CMP.B.vram}GB · ${CMP.B.vramBw}GB/s</div></div>
+  </div>`+models.map(m=>{
+    const tA=tFor(CMP.A,m),tB=tFor(CMP.B,m);
+    const pA=Math.min(100,(tA/maxT)*100),pB=Math.min(100,(tB/maxT)*100);
+    const w=tA>=tB?'A':'B';
+    const ratio=tA>0&&tB>0?(Math.max(tA,tB)/Math.min(tA,tB)).toFixed(1):'∞';
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:.58rem;margin-bottom:5px">
+        <span style="color:var(--text)">${m.n}</span>
+        <span style="color:${w==='A'?'var(--c)':'var(--sim)'};font-weight:700">Build ${w} wins ${ratio}×</span>
+      </div>
+      <div class="cmprow"><span class="cmplbl" style="color:var(--c)">A: ${tA<1?tA.toFixed(2):Math.round(tA)} t/s</span><div class="cmpbg"><div class="cmpfill" style="width:${pA}%;background:var(--c)"></div></div></div>
+      <div class="cmprow"><span class="cmplbl" style="color:var(--sim)">B: ${tB<1?tB.toFixed(2):Math.round(tB)} t/s</span><div class="cmpbg"><div class="cmpfill" style="width:${pB}%;background:var(--sim)"></div></div></div>
+    </div>`;
+  }).join('');
+}
+
+// =====================================================
+// SIMULATION
+// =====================================================
+function startSim(){
+  const btn=document.getElementById('run-btn');
+  if(S.sim.running){
+    S.sim.running=false;clearInterval(S.sim.iv);
+    btn.classList.remove('running');$('run-lbl','RUN');$('run-icon','▶');
+    document.getElementById('cursor').style.display='none';
+    document.getElementById('tps-live').style.display='none';
+    syncFAB();return;
+  }
+  S.sim.running=true;btn.classList.add('running');$('run-lbl','STOP');$('run-icon','■');syncFAB();
+  const out=document.getElementById('term-out'),cursor=document.getElementById('cursor');
+  cursor.style.display='inline-block';document.getElementById('tps-live').style.display='flex';
+  const pv=document.getElementById('prompt-sel').value;
+  const idx=pv==='r'?Math.floor(Math.random()*PROMPTS.length):+pv;
+  const words=PROMPTS[idx].split(' ');
+  out.textContent='';let wi=0,cnt=0;const t0=Date.now();
+  const tps=Math.max(.05,S.currentTPS);
+  S.sim.iv=setInterval(()=>{
+    if(wi>=words.length){clearInterval(S.sim.iv);S.sim.running=false;btn.classList.remove('running');$('run-lbl','RUN');$('run-icon','▶');syncFAB();return;}
+    const sp=document.createElement('span');sp.textContent=words[wi]+(wi<words.length-1?' ':'');
+    sp.style.opacity='0';out.appendChild(sp);
+    requestAnimationFrame(()=>{sp.style.opacity='1';sp.style.transition='opacity .08s';});
+    wi++;cnt++;const el=(Date.now()-t0)/1000;$('live-tps',(cnt/el).toFixed(1)+' t/s');
+  },1000/tps);
+}
+
+// =====================================================
+// FAB SIMULATE — drives token stream directly from left button
+// =====================================================
+function fabSimulate(){
+  // Always switch to configure tab so the token stream terminal is visible
+  switchTab('configure');
+  // Directly run the simulation — don't proxy through button click
+  startSim();
+}
+
+// Keep FAB in sync with run state
+function syncFAB(){
+  const fab=document.getElementById('fab-btn');
+  const pulse=document.getElementById('fab-pulse');
+  const icon=document.getElementById('fab-icon');
+  const lbl=document.getElementById('fab-lbl');
+  if(!fab)return;
+  if(S.sim.running){
+    fab.classList.add('running');
+    if(icon)icon.textContent='■';
+    if(lbl)lbl.textContent='Stop';
+    if(pulse)pulse.style.display='block';
+    fab.title='Stop simulation';
+  } else {
+    fab.classList.remove('running');
+    if(icon)icon.textContent='▶';
+    if(lbl)lbl.textContent='Simulate';
+    if(pulse)pulse.style.display='none';
+    fab.title='Run token simulation';
+  }
+}
+
+// =====================================================
+// MODEL INFO OVERLAY
+// =====================================================
+const MODEL_INFO = {
+  'Mistral 7B v0.3':   {org:'Mistral AI',license:'Apache 2.0',ctx:'32K',use:'General chat, fast local inference',openrouter:'mistralai/mistral-7b-instruct'},
+  'Llama 3.1 8B':      {org:'Meta',license:'Llama 3',ctx:'128K',use:'General purpose, very fast on VRAM',openrouter:'meta-llama/llama-3.1-8b-instruct'},
+  'Mistral Nemo 12B':  {org:'Mistral + NVIDIA',license:'Apache 2.0',ctx:'128K',use:'Multilingual, long context',openrouter:'mistralai/mistral-nemo'},
+  'Phi-4 14B':         {org:'Microsoft',license:'MIT',ctx:'128K',use:'STEM reasoning, code, math',openrouter:'microsoft/phi-4'},
+  'Gemma 3 9B':        {org:'Google',license:'Gemma',ctx:'32K',use:'Instruction following, multilingual',openrouter:'google/gemma-3-9b-it'},
+  'Gemma 3 12B':       {org:'Google',license:'Gemma',ctx:'128K',use:'Advanced reasoning, vision capable',openrouter:'google/gemma-3-12b-it'},
+  'DevStral 7B':       {org:'Mistral AI',license:'Apache 2.0',ctx:'16K',use:'Agentic coding, SWE-bench top OSS',openrouter:'mistralai/devstral-small'},
+  'Codestral 22B':     {org:'Mistral AI',license:'MNPL',ctx:'32K',use:'Code gen, fill-in-middle, 80+ languages',openrouter:'mistralai/codestral-2501'},
+  'Codex (o3-mini)':   {org:'OpenAI',license:'Proprietary API',ctx:'200K',use:'Reasoning-grade coding, API only',openrouter:'openai/o3-mini'},
+  'Gemma 2 27B':       {org:'Google',license:'Gemma',ctx:'8K',use:'Balanced perf, runs on 2× RTX 3090',openrouter:'google/gemma-2-27b-it'},
+  'Qwen 2.5 32B':      {org:'Alibaba',license:'Apache 2.0',ctx:'128K',use:'Strong STEM, code, multilingual CJK',openrouter:'qwen/qwen-2.5-32b-instruct'},
+  'Claude 3 Haiku':    {org:'Anthropic',license:'Proprietary API',ctx:'200K',use:'Fastest Claude, vision, tool use',openrouter:'anthropic/claude-3-haiku'},
+  'Llama 3.1 70B':     {org:'Meta',license:'Llama 3',ctx:'128K',use:'Near-GPT-4 quality, runs on 2× RTX 4090',openrouter:'meta-llama/llama-3.1-70b-instruct'},
+  'Qwen 2.5 72B':      {org:'Alibaba',license:'Apache 2.0',ctx:'128K',use:'Top open-weight for code + math',openrouter:'qwen/qwen-2.5-72b-instruct'},
+  'Llama 3.3 70B':     {org:'Meta',license:'Llama 3',ctx:'128K',use:'Latest 70B, matches Llama 405B on many tasks',openrouter:'meta-llama/llama-3.3-70b-instruct'},
+  'Claude 3 Sonnet':   {org:'Anthropic',license:'Proprietary API',ctx:'200K',use:'Best balance of speed + quality',openrouter:'anthropic/claude-3-5-sonnet'},
+  'Nematron 70B':      {org:'NVIDIA',license:'Open',ctx:'128K',use:'Llama-based, optimized for enterprise chat',openrouter:'nvidia/llama-3.1-nemotron-70b-instruct'},
+  'Nematron Mini 4B':  {org:'NVIDIA',license:'Open',ctx:'128K',use:'Tiny Nematron, on-device inference',openrouter:'nvidia/llama-3.2-nemo-instruct'},
+  'Mixtral 8×22B':     {org:'Mistral AI',license:'Apache 2.0',ctx:'65K',use:'MoE, strong code + multilingual',openrouter:'mistralai/mixtral-8x22b-instruct'},
+  'Mistral Large 2':   {org:'Mistral AI',license:'MRL',ctx:'128K',use:'Flagship Mistral, strong at reasoning',openrouter:'mistralai/mistral-large-2411'},
+  'Llama 3.1 405B':    {org:'Meta',license:'Llama 3',ctx:'128K',use:'Open-weight GPT-4 class, needs 8× A100',openrouter:'meta-llama/llama-3.1-405b-instruct'},
+  'Claude 3 Opus':     {org:'Anthropic',license:'Proprietary API',ctx:'200K',use:'Most intelligent Claude, complex tasks',openrouter:'anthropic/claude-3-opus'},
+  'DeepSeek R1':       {org:'DeepSeek',license:'MIT',ctx:'164K',use:'Reasoning model, matches o1 on benchmarks',openrouter:'deepseek/deepseek-r1'},
+  'DeepSeek V3':       {org:'DeepSeek',license:'MIT',ctx:'164K',use:'MoE chat model, top open-weight 2025',openrouter:'deepseek/deepseek-chat'},
+};
+
+function openMInfo(name,family,license,params,layers,ctx){
+  const info=MODEL_INFO[name]||{org:family,license:license,ctx:ctx+'K',use:'General purpose LLM',openrouter:''};
+  const fc={meta:'var(--c)',mistral:'var(--sim)',google:'var(--lab)',microsoft:'var(--simc)',anthropic:'var(--c5)',qwen:'var(--c3)',deepseek:'var(--simc)',nvidia:'var(--c)',openai:'var(--lab)',apple:'var(--text)'}[family]||'var(--text)';
+  document.getElementById('minfo-name').textContent=name;
+  document.getElementById('minfo-name').style.color=fc;
+  document.getElementById('minfo-body').innerHTML=`
+    <div class="minfo-row"><span class="minfo-key">Organisation</span><span class="minfo-val" style="color:${fc}">${info.org}</span></div>
+    <div class="minfo-row"><span class="minfo-key">Parameters</span><span class="minfo-val">${params}B</span></div>
+    <div class="minfo-row"><span class="minfo-key">Layers</span><span class="minfo-val">${layers}</span></div>
+    <div class="minfo-row"><span class="minfo-key">Context</span><span class="minfo-val">${(+ctx).toLocaleString()} tokens</span></div>
+    <div class="minfo-row"><span class="minfo-key">License</span><span class="minfo-val">${license}<span class="minfo-tag" style="color:${license.includes('Proprietary')?'var(--danger)':'var(--lab)'};border-color:${license.includes('Proprietary')?'var(--danger)':'var(--lab)'}">${license.includes('Proprietary')?'API Only':'Local OK'}</span></span></div>
+    <div class="minfo-row"><span class="minfo-key">Best For</span><span class="minfo-val" style="max-width:280px;text-align:right;color:var(--muted)">${info.use}</span></div>
+    <div class="minfo-row"><span class="minfo-key">Model Size (Q4)</span><span class="minfo-val" style="color:var(--sim)">${(params*4.5/8).toFixed(1)} GB</span></div>
+    <div class="minfo-row"><span class="minfo-key">Model Size (FP16)</span><span class="minfo-val" style="color:var(--sim)">${(params*2).toFixed(0)} GB</span></div>
+    ${info.openrouter?`<div class="minfo-row"><span class="minfo-key">OpenRouter ID</span><span class="minfo-val" style="color:var(--muted);font-size:.55rem">${info.openrouter}</span></div>`:''}
+    <div style="margin-top:12px;padding:10px;background:var(--s3);border-radius:2px;font-size:.58rem;color:var(--muted);line-height:1.7">
+      <b style="color:var(--text)">VRAM needed at Q4_K_M:</b> ${(params*4.5/8).toFixed(1)} GB<br>
+      <b style="color:var(--text)">VRAM needed at FP16:</b> ${(params*2).toFixed(0)} GB<br>
+      <b style="color:var(--text)">Min GPU for full VRAM:</b> ${params*4.5/8<8?'RTX 4060 (8GB)':params*4.5/8<12?'RTX 4070 (12GB)':params*4.5/8<16?'RTX 4070 Ti (16GB)':params*4.5/8<24?'RTX 4090 (24GB)':params*4.5/8<48?'A40 (48GB)':'H100 SXM (80GB)+ or multi-GPU'}
+    </div>`;
+  document.getElementById('minfo-overlay').classList.add('open');
+}
+function closeMInfo(){document.getElementById('minfo-overlay').classList.remove('open');}
+
+// =====================================================
+// COST/PERF TAB
+// =====================================================
+const CONSUMER_GPU_KEYS=['rtx5090','rtx5080','rtx5070ti','rtx5070','rtx4090','rtx4080s','rtx4080','rtx4070ti','rtx4070s','rtx4070','rtx4060ti','rtx4060','rtx3090','rtx3080ti','rtx3080','rtx3070ti','rtx3070','rtx3060','rx7900xtx','rx7900xt','rx7800xt','rx7700xt','rx7600','rx6900xt','rx6800xt','m4-ultra-gpu','m4-max-gpu','m3-ultra-gpu','m3-max-gpu','m3-pro-gpu'];
+const DC_GPU_KEYS=['h200-sxm','h100-sxm','h100-pcie','a100-80','a100-40','l40s','l40','a40','a10','mi300x','mi250x','mi210','rtx4000ada'];
+
+function renderCostPerf(){
+  const mG=mGB(S.params,S.bpw);
+  const scoreFor=k=>{
+    const g=GPU_DB[k];if(!g||!g.prices)return null;
+    const p=g.prices.US||0;if(p===0)return null;
+    const{vU,rU,sU}=alloc(mG,g.vram,64);
+    const t=tpsCalc(mG,vU,rU,sU,g.bw,96,7);
+    const ratio=t/(p/1000);
+    return{k,g,p,t,ratio};
+  };
+
+  $('costperf-model-lbl',`Model: ${S.params}B @ Q${S.bpw<5?'4':S.bpw<8?'5/6':'8'}_K_M`);
+  $('costperf-region-badge','🇺🇸 USD');
+
+  const renderGrid=(keys,elId)=>{
+    const scored=keys.map(scoreFor).filter(Boolean).filter(x=>x.t>0.01).sort((a,b)=>b.ratio-a.ratio);
+    const maxR=scored[0]?.ratio||1;
+    const el=document.getElementById(elId);if(!el)return scored;
+    el.innerHTML=scored.slice(0,12).map((s,i)=>{
+      const bc=s.g.brand==='NVIDIA'?'var(--c)':s.g.brand==='AMD'?'var(--sim)':'var(--lab)';
+      return `<div class="cost-card${i===0?' winner':''}">
+        <div class="cc-name" style="color:${bc}">${s.k.replace(/-/g,' ').toUpperCase()}</div>
+        <div style="display:flex;align-items:baseline;gap:4px">
+          <div class="cc-tps">${s.t<1?s.t.toFixed(2):Math.round(s.t)}</div>
+          <div class="cc-unit">tok/s</div>
+        </div>
+        <div class="cc-price">$${s.p.toLocaleString()} USD</div>
+        <div class="cc-ratio">${s.ratio.toFixed(1)} tok/s/$K</div>
+        <div class="cc-bar"><div class="cc-bar-fill" style="width:${(s.ratio/maxR)*100}%;background:${i===0?'var(--lab)':'var(--c)'}"></div></div>
+      </div>`;
+    }).join('');
+    return scored;
+  };
+
+  const cScored=renderGrid(CONSUMER_GPU_KEYS,'costgrid-consumer');
+  const dScored=renderGrid(DC_GPU_KEYS,'costgrid-datacenter');
+  const allScored=[...cScored,...dScored].sort((a,b)=>b.ratio-a.ratio);
+  const maxR2=allScored[0]?.ratio||1;
+
+  // Full table
+  const tbody=document.getElementById('costperf-body');if(!tbody)return;
+  tbody.innerHTML=allScored.map((s,i)=>{
+    const bc=s.g.brand==='NVIDIA'?'var(--c)':s.g.brand==='AMD'?'var(--sim)':'var(--lab)';
+    const rowBg=i===0?'background:rgba(74,222,128,.04)':'';
+    return `<tr style="${rowBg}">
+      <td style="color:var(--muted)">${i+1}</td>
+      <td style="color:${bc};font-weight:700">${s.k.replace(/-/g,' ').toUpperCase()}</td>
+      <td style="color:var(--muted)">${s.g.vram}GB</td>
+      <td style="color:var(--muted)">${s.g.bw}</td>
+      <td style="color:var(--lab);font-weight:700">${s.t<1?s.t.toFixed(2):Math.round(s.t)}</td>
+      <td style="color:var(--sim)">$${s.p.toLocaleString()}</td>
+      <td style="color:${i===0?'var(--lab)':'var(--c3)'};font-weight:700">${s.ratio.toFixed(1)}</td>
+      <td style="color:var(--muted)">${s.g.cloud>0?'$'+s.g.cloud+'/hr':'—'}</td>
+    </tr>`;
+  }).join('');
+
+  // Cloud economics
+  const cloudEl=document.getElementById('cloud-economics-body');
+  if(cloudEl&&allScored.length>0){
+    const best=allScored[0];
+    const apiCostPer1M=0.5; // ~GPT-4o pricing per 1M tokens
+    const localToksPerDay=best.t*3600*24;
+    const apiCostPerDay=(localToksPerDay/1e6)*apiCostPer1M;
+    const breakEvenDays=best.p>0?Math.ceil(best.p/apiCostPerDay):0;
+    cloudEl.innerHTML=`
+      <div class="bkg" style="grid-template-columns:repeat(3,1fr)">
+        <div class="bk"><div class="bkl">Best local TPS</div><div class="bkv" style="color:var(--lab)">${best.t<1?best.t.toFixed(2):Math.round(best.t)} t/s</div><div style="font-size:.52rem;color:var(--muted)">${best.k.replace(/-/g,' ').toUpperCase()}</div></div>
+        <div class="bk"><div class="bkl">24h local tokens</div><div class="bkv" style="color:var(--c)">${(localToksPerDay/1e6).toFixed(1)}M</div><div style="font-size:.52rem;color:var(--muted)">≈$${apiCostPerDay.toFixed(0)}/day via API</div></div>
+        <div class="bk"><div class="bkl">Break-even</div><div class="bkv" style="color:var(--sim)">${breakEvenDays}d</div><div style="font-size:.52rem;color:var(--muted)">vs API @ $${apiCostPer1M}/1M tok</div></div>
+      </div>
+      <div style="font-size:.55rem;color:var(--dim);line-height:1.7;margin-top:6px">
+        Assumes 24/7 inference at peak TPS. Real usage typically 20–40% of max. API pricing vs GPT-4o equivalent.
+      </div>`;
+  }
+}
+
+// =====================================================
+// SHARE URL
+// =====================================================
+function getShareParams(){return `?gpu=${S.gpuKey}&cpu=${S.cpuKey}&vram=${S.vram}&vbw=${S.vramBw}&ram=${S.ram}&rbw=${S.ramBw}&ssd=${S.ssd}&p=${S.params}&l=${S.layers}&b=${S.bpw}&ctx=${S.ctx}&batch=${S.batch}&gcnt=${S.gpuCount}&country=${S.country}`;}
+
+function updateShareURL(){const url=location.origin+location.pathname+getShareParams();const el=document.getElementById('share-url-box');if(el)el.textContent=url;}
+
+function shareConfig(){
+  const url=location.origin+location.pathname+getShareParams();
+  navigator.clipboard.writeText(url).then(()=>{const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}).catch(()=>alert(url));
+}
+function copyShareURL(){shareConfig();}
+
+function loadFromURL(){
+  const p=new URLSearchParams(location.search);
+  if(p.has('gpu')){S.gpuKey=p.get('gpu');const g=GPU_DB[S.gpuKey];if(g){S.vram=g.vram;S.vramBw=g.bw;}}
+  if(p.has('cpu'))S.cpuKey=p.get('cpu');
+  if(p.has('vram'))S.vram=+p.get('vram');
+  if(p.has('vbw'))S.vramBw=+p.get('vbw');
+  if(p.has('ram'))S.ram=+p.get('ram');
+  if(p.has('rbw'))S.ramBw=+p.get('rbw');
+  if(p.has('ssd'))S.ssd=+p.get('ssd');
+  if(p.has('p'))S.params=+p.get('p');
+  if(p.has('l'))S.layers=+p.get('l');
+  if(p.has('b'))S.bpw=+p.get('b');
+  if(p.has('ctx'))S.ctx=+p.get('ctx');
+  if(p.has('batch'))S.batch=+p.get('batch');
+  if(p.has('gcnt'))S.gpuCount=+p.get('gcnt');
+  if(p.has('country'))S.country=p.get('country');
+  syncAllUI();
+  if(p.has('gpu'))showPage('app');
+}
+
+function syncAllUI(){
+  sl('vram-sl',S.vram);sl('vbw-sl',S.vramBw);sl('ram-sl',S.ram);sl('rbw-sl',S.ramBw);
+  sl('ssd-sl',S.ssd);sl('ctx-sl',S.ctx);sl('batch-sl',S.batch);sl('gcnt-sl',S.gpuCount);
+  $('vram-disp',S.vram+' GB');$('vbw-disp',S.vramBw+' GB/s');
+  $('ram-disp',S.ram+' GB');$('rbw-disp',S.ramBw+' GB/s');
+  $('ssd-disp',S.ssd.toFixed(1)+' GB/s');
+  $('ctx-disp',S.ctx.toLocaleString()+' tok');
+  $('batch-disp',S.batch);$('gcnt-disp',S.gpuCount+'×');
+  const gs=document.getElementById('gpu-select');if(gs)gs.value=S.gpuKey;
+  const cs=document.getElementById('cpu-select');if(cs)cs.value=S.cpuKey;
+  document.querySelectorAll('#model-grid .mbtn').forEach(b=>b.classList.toggle('active',+b.dataset.p===S.params&&+b.dataset.l===S.layers));
+  document.querySelectorAll('.qbtn').forEach(b=>b.classList.toggle('active',+b.dataset.bpw===S.bpw));
+}
+
+// =====================================================
+// COUNTRY
+// =====================================================
+function openCModal(){document.getElementById('cmodal').classList.add('open')}
+function closeCModal(){document.getElementById('cmodal').classList.remove('open')}
+function setCountry(el){
+  document.querySelectorAll('.cmodal-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  S.country=el.dataset.country;
+  const flags={US:'🇺🇸',IN:'🇮🇳',CN:'🇨🇳',EU:'🇪🇺',ROW:'🌍'};
+  document.getElementById('cflag').textContent=flags[S.country];
+  $('cname',S.country);
+  closeCModal();render();
+}
+
+// =====================================================
+// UI HELPERS
+// =====================================================
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const fab=document.getElementById('fab');
+  if(fab)fab.style.display=id==='app'?'flex':'none';
+  if(id==='app'){render();}
+}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${t}"]`)?.classList.add('active');
+  document.getElementById('tab-'+t)?.classList.add('active');
+  if(t==='compare'){
+    document.getElementById('cmp-panels').innerHTML=buildCmpPanel('A')+buildCmpPanel('B');
+    renderCMP();
+  }
+  if(t==='costperf') renderCostPerf();
+}
+
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  sb.classList.toggle('open');
+}
+
+function toggleSBItem(header){
+  const body=header.nextElementSibling;
+  header.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+function toggleAcc(header){
+  const body=header.nextElementSibling;
+  header.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+function $(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
+function sl(id,v){const e=document.getElementById(id);if(e)e.value=v;}
+function barSet(id,pct,bg){const e=document.getElementById(id);if(!e)return;e.style.width=pct+'%';e.style.background=bg;}
+function alrt(cls,icon,msg){return `<div class="alert ${cls}"><span style="flex-shrink:0">${icon}</span><span>${msg}</span></div>`;}
+function row(k,v){return `<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--muted)">${k}</span><span style="color:var(--text)">${v}</span></div>`;}
+
+// =====================================================
+// BIND ALL EVENTS
+// =====================================================
+document.getElementById('gpu-select').addEventListener('change',function(){
+  const g=GPU_DB[this.value]||{};S.gpuKey=this.value;S.vram=g.vram||24;S.vramBw=g.bw||500;
+  sl('vram-sl',S.vram);sl('vbw-sl',S.vramBw);
+  $('vram-disp',S.vram+' GB');$('vbw-disp',S.vramBw+' GB/s');
+  const b=g.brand||'NVIDIA';$('gpu-badge',b);
+  const bb=document.getElementById('gpu-badge');if(bb)bb.style.color=b==='NVIDIA'?'var(--c)':b==='AMD'?'var(--sim)':'var(--lab)';
+  render();
+});
+
+document.getElementById('cpu-select').addEventListener('change',function(){
+  S.cpuKey=this.value;const c=CPU_DB[this.value]||{};
+  const b=c.brand||'Intel';$('cpu-badge',b);
+  const bb=document.getElementById('cpu-badge');if(bb)bb.style.color=b==='Intel'?'var(--simc)':b==='AMD'?'var(--sim)':'var(--lab)';
+  if(b==='Apple'){S.ram=c.l3||64;S.ramBw=c.cpuBw;sl('ram-sl',S.ram);sl('rbw-sl',S.ramBw);$('ram-disp',S.ram+' GB');$('rbw-disp',S.ramBw+' GB/s');}
+  render();
+});
+
+document.getElementById('ram-select').addEventListener('change',function(){
+  const r=RAM_PRESET_DB[this.value]||{};S.ram=r.gb||32;S.ramBw=r.bw||51;
+  sl('ram-sl',S.ram);sl('rbw-sl',S.ramBw);$('ram-disp',S.ram+' GB');$('rbw-disp',S.ramBw+' GB/s');render();
+});
+
+document.getElementById('ssd-select').addEventListener('change',function(){
+  const ss=SSD_PRESET_DB[this.value]||{bw:7};S.ssd=ss.bw;
+  sl('ssd-sl',S.ssd);$('ssd-disp',S.ssd.toFixed(1)+' GB/s');render();
+});
+
+[['vram-sl','vram','vram-disp',v=>v+' GB'],
+ ['vbw-sl','vramBw','vbw-disp',v=>v+' GB/s'],
+ ['ram-sl','ram','ram-disp',v=>v+' GB'],
+ ['rbw-sl','ramBw','rbw-disp',v=>v+' GB/s'],
+ ['ssd-sl','ssd','ssd-disp',v=>(+v).toFixed(1)+' GB/s'],
+ ['ctx-sl','ctx','ctx-disp',v=>(+v).toLocaleString()+' tok'],
+ ['batch-sl','batch','batch-disp',v=>v],
+ ['gcnt-sl','gpuCount','gcnt-disp',v=>v+'×'],
+].forEach(([id,key,disp,fmt])=>{
+  document.getElementById(id)?.addEventListener('input',function(){S[key]=+this.value;$(disp,fmt(S[key]));render();});
+});
+
+// Model grid — click on inner area to select, click ⓘ to open info
+document.getElementById('model-grid')?.addEventListener('click',e=>{
+  // Info button click
+  if(e.target.classList.contains('mbtn-info')){
+    const b=e.target.closest('.mbtn');if(!b)return;
+    openMInfoById(e.target);
+    return;
+  }
+  // Select model click (click anywhere else on button)
+  const b=e.target.closest('.mbtn');if(!b)return;
+  document.querySelectorAll('.mbtn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  S.params=+b.dataset.p;S.layers=+b.dataset.l;
+  if(b.dataset.ctx)S.ctx=+b.dataset.ctx;
+  sl('ctx-sl',S.ctx);$('ctx-disp',S.ctx.toLocaleString()+' tok');
+  render();
+});
+
+// Model filter bar
+document.getElementById('model-filter-bar')?.addEventListener('click',e=>{
+  const btn=e.target.closest('.mfbtn');if(!btn)return;
+  document.querySelectorAll('.mfbtn').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+  const f=btn.dataset.filter;
+  document.querySelectorAll('.mbtn').forEach(b=>{
+    if(f==='all'){b.classList.remove('mhidden');return;}
+    const fam=b.dataset.family||'';
+    const tags=(b.dataset.tags||'').split(' ');
+    const show=(f==='code'&&tags.includes('code'))||
+               (f==='moe'&&tags.includes('moe'))||
+               (f==='frontier'&&tags.includes('frontier'))||
+               (fam===f);
+    b.classList.toggle('mhidden',!show);
+  });
+});
+
+// Remove old long-press handlers (replaced by single-click ⓘ button)
+function openMInfoById(infoBtn){
+  const b=infoBtn.closest('.mbtn');if(!b)return;
+  const name=b.querySelector('.mn').textContent;
+  openMInfo(name,b.dataset.family||'',b.dataset.license||'',+b.dataset.p,+b.dataset.l,+(b.dataset.ctx||4096));
+}
+
+document.getElementById('quant-grid')?.addEventListener('click',e=>{
+  const b=e.target.closest('.qbtn');if(!b)return;
+  document.querySelectorAll('.qbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  S.bpw=+b.dataset.bpw;render();
+});
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',()=>switchTab(tab.dataset.tab));
+});
+
+document.getElementById('run-btn')?.addEventListener('click',startSim);
+
+document.getElementById('cmodal')?.addEventListener('click',e=>{if(e.target===e.currentTarget)closeCModal();});
+
+// INIT
+loadFromURL();
+if(!location.search){
+  showPage('landing');
+  // Mark default active model
+  const defBtn=document.querySelector('#model-grid .mbtn[data-active="1"]');
+  if(defBtn)defBtn.classList.add('active');
+}
+</script>
+</body>
+</html>
